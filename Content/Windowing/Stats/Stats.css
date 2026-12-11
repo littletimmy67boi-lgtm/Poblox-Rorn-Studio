@@ -1,0 +1,26 @@
+.StatsBar {
+  display: flex;
+  flex: 0 0 24px;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-top: 1px solid #929292;
+  background: #ededed;
+  color: #222;
+  font: 12px/1 Arial, sans-serif;
+  white-space: nowrap;
+}
+
+.StatsMetric {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.StatsPlaceSize {
+  margin-left: auto;
+}

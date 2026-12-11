@@ -1,0 +1,75 @@
+.PropertyDropdown {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  vertical-align: middle;
+}
+
+.PropertyDropdownToggle {
+  display: grid;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #929292;
+  background: #e5e5e5;
+  color: #4385f3;
+  font: 700 20px/1 Arial, sans-serif;
+}
+
+.PropertyDropdown:not(.HasValueLabel).IsOpen .PropertyDropdownToggle {
+  transform: rotate(180deg);
+}
+
+.PropertyDropdown.HasValueLabel .PropertyDropdownToggle {
+  width: auto;
+  min-width: 66px;
+  height: 18px;
+  padding: 0 6px;
+  color: #111;
+  font: 12px/1 Arial, sans-serif;
+}
+
+.PropertyDropdownMenu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  min-width: 122px;
+  max-width: calc(100vw - 12px);
+  max-height: 220px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #777;
+  background: #e5e5e5;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
+}
+
+.PropertyDropdownMenu[hidden] {
+  display: none;
+}
+
+.PropertyDropdownOption {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 1px solid #929292;
+  background: #cecece;
+  color: #111;
+  font: 18px/1.2 Arial, sans-serif;
+  text-align: left;
+}
+
+.PropertyDropdownOption + .PropertyDropdownOption {
+  border-top: 0;
+}
+
+.PropertyDropdownOption:hover {
+  background: #bdbdbd;
+}
+
+.PropertyDropdownOption.IsSelected {
+  background: #73a4ed;
+}

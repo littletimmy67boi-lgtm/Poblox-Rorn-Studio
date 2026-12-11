@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Poblox Rorn Studio</title>
+    <link rel="stylesheet" href="Content/Windowing/Topbar/Toolbar.css">
+    <link rel="stylesheet" href="Content/Windowing/Topbar/Tools/Undo/Undo.css">
+    <link rel="stylesheet" href="Content/Windowing/Explorer/Explorer.css">
+    <link rel="stylesheet" href="Content/Windowing/AddParts/AddParts.css">
+    <link rel="stylesheet" href="Content/Windowing/Properties/Properties.css">
+    <link rel="stylesheet" href="Content/Windowing/Properties/Dropdown.css">
+    <link rel="stylesheet" href="Content/Windowing/Stats/Stats.css">
+    <style>
+      html,
+      body {
+        width: 100%;
+        min-height: 100%;
+        margin: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        background-color: #87ceeb;
+        background-image: url("Content/Textures/Sky.png");
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-attachment: fixed;
+      }
+
+      * {
+        cursor: url("Content/Cursor/ArrowCursor.png") 0 0, auto;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+    </style>
+    <script src="Content/Windowing/Properties/Dropdown.js" defer></script>
+    <script src="Content/WebBridge.js" defer></script>
+    <script src="Content/Windowing/Properties/BrickColor.js" defer></script>
+    <script src="Content/Rendering/PartGeometry.js" defer></script>
+    <script src="Content/Rendering/Optimize/Culling.js" defer></script>
+    <script src="Content/Textures/ImageLoader.js" defer></script>
+    <script src="Content/Rendering/Lighting/Lighting.js" defer></script>
+    <script src="Content/Rendering/Lighting/ShadowMap.js" defer></script>
+    <script src="Content/Rendering/Lighting/StencilShadow.js" defer></script>
+    <script src="Content/Rendering/Lighting/ContactShadow.js" defer></script>
+    <script src="node_modules/fflate/umd/index.js" defer></script>
+    <script src="Content/Sounds/Sound.js" defer></script>
+    <script src="Content/Cursor/CustomCursor.js" defer></script>
+    <script src="Content/Select.js" defer></script>
+    <script src="Content/Rendering/Interaction/SnapToGrid.js" defer></script>
+    <script src="Content/FormFactorSize.js" defer></script>
+    <script src="Content/Rendering/Interaction/Input.js" defer></script>
+    <script src="Content/Rendering/Interaction/Drag.js" defer></script>
+    <script src="Content/Rendering/Interaction/DragSelection.js" defer></script>
+    <script src="Content/Rendering/Interaction/HandleGiz/HandleGizGeometry.js" defer></script>
+    <script src="Content/Rendering/Interaction/HandleGiz/HandleGiz.js" defer></script>
+    <script src="Content/Rendering/Render.js" defer></script>
+    <script src="Content/Windowing/Topbar/Tools/Undo/Undo.js" defer></script>
+    <script src="Content/Windowing/Topbar/Toolbar.js" defer></script>
+    <script src="Content/Windowing/Explorer/Explorer.js" defer></script>
+    <script src="Content/Physics/Collision.js" defer></script>
+    <script src="Content/Physics/Gravity.js" defer></script>
+    <script src="Content/Windowing/Properties/Properties.js" defer></script>
+    <script src="Content/Windowing/AddParts/AddParts.js" defer></script>
+    <script src="Content/Windowing/Stats/Stats.js" defer></script>
+    <script src="Content/Windowing/WindowHandler.js" defer></script>
+  </head>
+  <body>
+    <main class="StudioShell">
+      <section class="StudioWorkspace" aria-label="Workspace">
+        <div class="SceneCanvas" aria-label="MyDefaultPlace.pbxl viewport"></div>
+      </section>
+    </main>
+  </body>
+</html>

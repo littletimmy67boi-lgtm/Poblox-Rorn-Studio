@@ -1,0 +1,289 @@
+.StudioWorkspace {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  order: 0;
+}
+
+.StudioToolbar {
+  display: flex;
+  flex: 0 0 41px;
+  flex-direction: column;
+  overflow: hidden;
+  border-bottom: 1px solid #5b5b5b;
+  background: #ededed;
+  color: #111;
+  font-family: Arial, sans-serif;
+}
+
+.ToolbarTools {
+  display: flex;
+  flex: 0 0 22px;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 1px 3px;
+  border-bottom: 1px solid #aaa;
+}
+
+.ToolbarDelete {
+  display: grid;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 18px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #999;
+  border-radius: 0;
+  background: #e5e5e5;
+  color: #555;
+}
+
+.ToolbarDelete svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.ToolbarDelete:disabled {
+  color: #888;
+}
+
+.ToolbarDelete:not(:disabled):hover {
+  background: #d7d7d7;
+}
+
+.ToolbarDelete:focus-visible {
+  outline: 1px solid #555;
+  outline-offset: 1px;
+}
+
+.ToolbarDivider {
+  flex: 0 0 1px;
+  width: 1px;
+  height: 14px;
+  margin: 0 2px;
+  background: #aaa;
+}
+
+.ToolbarTransformTools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ToolbarToolButton {
+  display: grid;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 18px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #999;
+  border-radius: 0;
+  background: #e5e5e5;
+  color: #333;
+}
+
+.ToolbarToolButton svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.ToolbarToolButton:hover {
+  background: #d7d7d7;
+}
+
+.ToolbarToolButton[aria-pressed="true"] {
+  border-color: #4f7ec9;
+  background: #c5dcf5;
+  color: #111;
+}
+
+.ToolbarToolButton[aria-pressed="true"]:hover {
+  background: #b4cfea;
+}
+
+.ToolbarToolButton:focus-visible {
+  outline: 1px solid #555;
+  outline-offset: 1px;
+}
+
+.ToolbarResizeModes {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ToolbarResizeModeButton {
+  display: flex;
+  flex: 0 0 auto;
+  height: 18px;
+  padding: 0 6px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #999;
+  border-radius: 0;
+  background: #e5e5e5;
+  color: #222;
+  font: 11px/1 Arial, sans-serif;
+}
+
+.ToolbarResizeModeButton:hover {
+  background: #d7d7d7;
+}
+
+.ToolbarResizeModeButton[aria-pressed="true"] {
+  border-color: #4f7ec9;
+  background: #c5dcf5;
+  color: #111;
+}
+
+.ToolbarResizeModeButton[aria-pressed="true"]:hover {
+  background: #b4cfea;
+}
+
+.ToolbarResizeModeButton:focus-visible {
+  outline: 1px solid #555;
+  outline-offset: 1px;
+}
+
+.ToolbarPlayButton {
+  display: grid;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 18px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #999;
+  border-radius: 0;
+  background: #e5e5e5;
+}
+
+.ToolbarPlayButton svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.ToolbarPlayButton:hover {
+  background: #d7d7d7;
+}
+
+.ToolbarPlayButton[data-playing="true"] {
+  border-color: #c74b4b;
+  background: #f3d4d4;
+}
+
+.ToolbarPlayButton[data-playing="true"]:hover {
+  background: #ecc1c1;
+}
+
+.ToolbarPlayButton:focus-visible {
+  outline: 1px solid #555;
+  outline-offset: 1px;
+}
+
+.SceneTabs {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.SceneTab {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  box-sizing: border-box;
+  border-right: 1px solid #777;
+  background: #f3f3f3;
+  font: 16px/1 Arial, sans-serif;
+}
+
+.SceneTabName {
+  overflow: hidden;
+  padding: 0 7px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.SceneCanvas {
+  position: relative;
+  flex: 1 1 auto;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  background: transparent;
+}
+
+.RenderCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.RenderError {
+  margin: 12px;
+  color: #8b0000;
+  font: 14px/1.4 Arial, sans-serif;
+}
+
+.DragKeyHints {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 4;
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.DragKeyHints[hidden] {
+  display: none;
+}
+
+.DragKeyBox {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 1px solid #5b5b5b;
+  border-radius: 0;
+  background: #e5e5e5;
+  box-shadow: 0 2px 0 #5b5b5b;
+  color: #111;
+  font: 700 13px/1 Arial, sans-serif;
+}
+
+.DragKeyBox[data-active="true"] {
+  border-color: #4f7ec9;
+  background: #c5dcf5;
+  box-shadow: 0 1px 0 #4f7ec9;
+}
+
+.SceneTabClose {
+  display: grid;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 100%;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-left: 1px solid #aaa;
+  border-radius: 0;
+  background: #ededed;
+  color: #b00000;
+  font: 700 18px/1 Arial, sans-serif;
+}
+
+.SceneTabClose:hover {
+  background: #d7d7d7;
+}

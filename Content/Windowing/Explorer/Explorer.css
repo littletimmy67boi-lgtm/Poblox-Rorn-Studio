@@ -1,0 +1,262 @@
+.StudioShell {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: transparent;
+}
+
+.WindowDock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: clamp(200px, 24vw, 320px);
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  flex: 0 0 clamp(200px, 24vw, 320px);
+}
+
+.WindowDockLeft {
+  order: -1;
+}
+
+.WindowDockRight {
+  order: 1;
+}
+
+.Window {
+  position: relative;
+  display: flex;
+  flex: 1 1 50%;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 2px 12px 6px;
+  border: 1px solid #5b5b5b;
+  background: #ededed;
+  color: #111;
+  font-family: Arial, sans-serif;
+}
+
+.WindowExplorer {
+  flex: 1 1 50%;
+  min-height: 0;
+  height: auto;
+}
+
+.WindowList {
+  flex: 1 1 100%;
+  min-height: 0;
+  height: auto;
+}
+
+.WindowHeader {
+  display: flex;
+  flex: 0 0 41px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-right: -7px;
+}
+
+.WindowTitle {
+  overflow: hidden;
+  margin: 9px 4px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.WindowClose {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 38px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #5b5b5b;
+  border-radius: 0;
+  background: #f0f0f0;
+  color: #b00000;
+  font: 700 28px/1 Arial, sans-serif;
+}
+
+.WindowContent {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #5b5b5b;
+  background: #e5e5e5;
+}
+
+.ExplorerList {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+.ExplorerTreeGroup {
+  margin: 0;
+  padding: 2px 0 0 12px;
+}
+
+.ExplorerTreeGroup[hidden] {
+  display: none;
+}
+
+.ExplorerFolderHeader {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 4px;
+}
+
+.ExplorerExpand {
+  display: grid;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #929292;
+  background: #e5e5e5;
+  color: #333;
+  font: 18px/1 Arial, sans-serif;
+}
+
+.ExplorerFolderName {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 28px;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 1px 8px;
+  border: 1px solid #929292;
+  background: #e5e5e5;
+  color: #111;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.2;
+  text-align: left;
+}
+
+button.ExplorerFolderName {
+  border-radius: 0;
+}
+
+button.ExplorerFolderName:hover,
+.ExplorerExpand:hover {
+  background: #d3d3d3;
+}
+
+.ExplorerFolder[data-state="Selected"] > .ExplorerFolderHeader > .ExplorerFolderName {
+  background: #c5dcf5;
+}
+
+.ExplorerFolder[data-state="Selected"] > .ExplorerFolderHeader > .ExplorerFolderName:hover {
+  background: #b4cfea;
+}
+
+.ExplorerFolderName[data-drop-target="true"],
+.ExplorerItem[data-drop-target="true"] {
+  outline: 2px solid #61a5ff;
+  outline-offset: -2px;
+  background: #d8e8fa;
+}
+
+body.ExplorerReparenting,
+body.ExplorerReparenting * {
+  cursor: grabbing !important;
+}
+
+.ExplorerItem {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 1px 8px;
+  border: 1px solid #929292;
+  background: #e5e5e5;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.ExplorerItem + .ExplorerItem {
+  border-top: 0;
+}
+
+.ExplorerItem:nth-child(even) {
+  background: #cecece;
+}
+
+.ExplorerItem:hover {
+  background: #d3d3d3;
+}
+
+.ExplorerItem:nth-child(even):hover {
+  background: #bdbdbd;
+}
+
+.ExplorerItem[data-state="Selected"] {
+  background: #c5dcf5;
+}
+
+.ExplorerItem[data-state="Selected"]:hover {
+  background: #b4cfea;
+}
+
+.ExplorerError {
+  margin: 8px;
+}
+
+.DragSelectionHost {
+  position: relative;
+}
+
+.SelectionMarquee {
+  position: absolute;
+  z-index: 20;
+  box-sizing: border-box;
+  border: 1px solid #61a5ff;
+  background: rgb(97 165 255 / 18%);
+  pointer-events: none;
+}
+
+.SelectionMarquee[hidden] {
+  display: none;
+}
+
+.AddPartsList {
+  padding: 8px;
+}
+
+.AddPartsItem {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+}
+
+.AddPartsItem:disabled {
+  color: #777;
+}
+
+.AddPartsStatus {
+  min-height: 16px;
+  margin: 8px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.AddPartsStatus[data-state="error"] {
+  color: #b00000;
+}

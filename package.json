@@ -1,0 +1,22 @@
+{
+  "name": "InterAtom",
+  "version": "1.0.0",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "web": "node server.js",
+    "build": "node --check main.js && node --check preload.js && node --check server.js && node --check Content/WebBridge.js && node --check Content/FormFactorSize.js && node --check Content/Textures/ImageLoader.js && node --check Content/Rendering/PartGeometry.js && node --check Content/Rendering/Lighting/Lighting.js && node --check Content/Rendering/Lighting/StencilShadow.js && node --check Content/Rendering/Lighting/ContactShadow.js && node --check Content/Cursor/CustomCursor.js && node --check Content/Select.js && node --check Content/Rendering/Interaction/DragSelection.js && node --check Content/Rendering/Interaction/Drag.js && node --check Content/Rendering/Interaction/Input.js && node --check Content/Rendering/Interaction/HandleGiz/HandleGizGeometry.js && node --check Content/Rendering/Interaction/HandleGiz/HandleGiz.js && node --check Content/Rendering/Render.js && node --check Content/Windowing/Topbar/Toolbar.js && node --check Content/Windowing/Properties/BrickColor.js && node --check Content/Windowing/Properties/Dropdown.js && node --check Content/Windowing/Properties/Properties.js && node --check Content/Windowing/Explorer/Explorer.js && node --check Content/Physics/Collision.js && node --check Content/Physics/Gravity.js && node --check Content/Windowing/Stats/Stats.js",
+    "lint": "node --check main.js && node --check preload.js && node --check server.js && node --check Content/WebBridge.js && node --check Content/FormFactorSize.js && node --check Content/Textures/ImageLoader.js && node --check Content/Rendering/PartGeometry.js && node --check Content/Rendering/Lighting/Lighting.js && node --check Content/Rendering/Lighting/StencilShadow.js && node --check Content/Rendering/Lighting/ContactShadow.js && node --check Content/Cursor/CustomCursor.js && node --check Content/Select.js && node --check Content/Rendering/Interaction/DragSelection.js && node --check Content/Rendering/Interaction/Drag.js && node --check Content/Rendering/Interaction/Input.js && node --check Content/Rendering/Interaction/HandleGiz/HandleGizGeometry.js && node --check Content/Rendering/Interaction/HandleGiz/HandleGiz.js && node --check Content/Rendering/Render.js && node --check Content/Windowing/Topbar/Toolbar.js && node --check Content/Windowing/Properties/BrickColor.js && node --check Content/Windowing/Properties/Dropdown.js && node --check Content/Windowing/Properties/Properties.js && node --check Content/Windowing/Explorer/Explorer.js && node --check Content/Physics/Collision.js && node --check Content/Physics/Gravity.js && node --check Content/Windowing/Stats/Stats.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "fflate": "^0.8.3"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}
