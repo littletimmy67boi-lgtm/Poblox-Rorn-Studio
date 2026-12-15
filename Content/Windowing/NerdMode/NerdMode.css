@@ -1,0 +1,51 @@
+.Window.WindowNerdMode {
+  flex: 0 0 auto;
+  width: 100%;
+  height: auto;
+  max-height: 45%;
+  min-height: 0;
+}
+
+.Window.WindowNerdMode[hidden] {
+  display: none;
+}
+
+.WindowNerdMode .WindowContent {
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.NerdModeList {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 4px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.NerdModeLabel,
+.NerdModeValue {
+  display: flex;
+  min-height: 22px;
+  align-items: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 2px 6px;
+  border: 1px solid #929292;
+  background: #cecece;
+  color: #111;
+}
+
+.NerdModeLabel {
+  font-weight: 400;
+}
+
+.NerdModeValue {
+  justify-content: flex-end;
+  font-family: monospace;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

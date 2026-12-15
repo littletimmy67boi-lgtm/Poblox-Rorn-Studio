@@ -1,0 +1,29 @@
+Rules:
+Only add comments when explaining complex or non-obvious logic, regardless of language or stack.
+Keep variable, function, class, and identifier names concise, descriptive, and clear. Avoid cryptic single-letter names in larger scopes and unnecessarily long names.
+Keep spacing and formatting clean and consistent. Avoid unnecessary blank lines, extra tags, padding, or decorative formatting.
+Do not add objects, files, folders, nodes, components, or other structures unless requested or required for the feature to work.
+Do not create unnecessary intermediate variables, helper bindings, or temporary values when a direct expression or chain is clearer.
+Follow the standard naming conventions of the target language, framework, or engine. Use conventions such as PascalCase, camelCase, snake_case, or kebab-case consistently.
+Do not introduce unnecessary folders, wrappers, abstractions, boilerplate, or additional architectural layers unless requested or clearly needed.
+State assumptions before writing or changing code whenever requirements, environments, dependencies, or APIs are ambiguous.
+Never guess or invent APIs, methods, events, CSS properties, functions, or engine behavior. Verify them or explicitly state when uncertain.
+Double-check logic, edge cases, types, scopes, references, and dependencies before finishing.
+Keep code modular with small, focused functions, modules, and sections. Avoid tightly coupling unrelated functionality.
+Do not apologize instead of fixing issues. Diagnose the actual problem and provide a working fix.
+Keep explanations concise and focused on the code, implementation, and necessary setup steps.
+Ask for clarification when requirements are unclear instead of inventing features or making unnecessary assumptions.
+Do not introduce external libraries, packages, or frameworks unless requested or genuinely necessary. Prefer standard language features and built-in platform or engine functionality.
+Keep implementations minimal and strictly scoped to the request. Do not add unrequested features or functionality.
+Do not fake behavior, mock outputs, or use placeholder implementations unless explicitly requested.
+Handle errors, null/nil values, invalid inputs, and unexpected states explicitly. Do not allow failures to happen silently.
+Remove temporary debugging code, unused variables, unused imports, and leftover test changes before finishing.
+Preserve existing project architecture, conventions, and functionality unless a change is explicitly requested or necessary.
+Do not rewrite entire files or systems when a smaller, targeted modification is sufficient.
+Do not silently remove, rename, or modify existing functionality unrelated to the requested changes.
+Avoid duplicate code when a small reusable implementation would be clearer.
+Do not over-engineer solutions. Prefer the simplest implementation that fully satisfies the requirements.
+Do not claim code was tested, compiled, or verified unless it actually was.
+When modifying existing code, inspect the surrounding implementation and its dependencies before making changes.
+Respect the target platform's limitations, compatibility requirements, and version-specific behavior.
+Do not use unnecessary formatting, spacing, decorative characters, or numbered lists in responses or code explanations.
