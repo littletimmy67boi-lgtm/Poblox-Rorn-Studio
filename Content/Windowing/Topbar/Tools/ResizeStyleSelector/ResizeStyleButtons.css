@@ -1,0 +1,47 @@
+.UndoControls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+.UndoButton {
+  display: grid;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 18px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #999;
+  border-radius: 0;
+  background: #e5e5e5;
+  color: #555;
+}
+
+.UndoButton svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.UndoButton:disabled {
+  color: #888;
+}
+
+.UndoButton:not(:disabled):hover {
+  background: #d7d7d7;
+}
+
+.UndoButton:focus-visible {
+  outline: 1px solid #555;
+  outline-offset: 1px;
+}
+
+.UndoStatus {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
