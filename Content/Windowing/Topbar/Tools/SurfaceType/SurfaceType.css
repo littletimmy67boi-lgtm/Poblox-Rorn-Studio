@@ -1,0 +1,47 @@
+.ToolbarSurfaceTypes {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ToolbarSurfaceButton {
+  display: grid;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 18px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #999;
+  border-radius: 0;
+  background: #e5e5e5;
+  color: #222;
+}
+
+.ToolbarSurfaceButton:hover {
+  background: #d7d7d7;
+}
+
+.ToolbarSurfaceButton[aria-pressed="true"] {
+  border-color: #4f7ec9;
+  background: #c5dcf5;
+  color: #111;
+}
+
+.ToolbarSurfaceButton[aria-pressed="true"]:hover {
+  background: #b4cfea;
+}
+
+.ToolbarSurfaceButton:focus-visible {
+  outline: 1px solid #555;
+  outline-offset: 1px;
+}
+
+.ToolbarSurfaceIcon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  object-fit: cover;
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+  pointer-events: none;
+}
