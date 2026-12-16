@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Poblox Rorn Studio</title>
+    <link rel="stylesheet" href="CONTENT/WINDOWING/TOPBAR/TOOLBAR.CSS">
+    <link rel="stylesheet" href="CONTENT/WINDOWING/PLACELIBRARY/PLACELIBRARY.CSS">
+    <link rel="stylesheet" href="CONTENT/WINDOWING/HELP/HELP.CSS">
+    <link rel="stylesheet" href="CONTENT/WINDOWING/TOPBAR/TOOLS/UNDO/UNDO.CSS">
+    <link rel="stylesheet" href="CONTENT/WINDOWING/TOPBAR/TOOLS/SURFACETYPE/SURFACETYPE.CSS">
+    <link rel="stylesheet" href="CONTENT/WINDOWING/EXPLORER/EXPLORER.CSS">
+    <link rel="stylesheet" href="CONTENT/WINDOWING/ADDPARTS/ADDPARTS.CSS">
+    <link rel="stylesheet" href="CONTENT/WINDOWING/PROPERTIES/PROPERTIES.CSS">
+    <link rel="stylesheet" href="CONTENT/WINDOWING/PROPERTIES/DROPDOWNS/DROPDOWN.CSS">
+    <link rel="stylesheet" href="CONTENT/WINDOWING/NERDMODE/NERDMODE.CSS">
+    <link rel="stylesheet" href="CONTENT/WINDOWING/STATS/STATS.CSS">
+    <style>
+      html,
+      body {
+        width: 100%;
+        min-height: 100%;
+        margin: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        background-color: #87ceeb;
+        background-image: url("CONTENT/TEXTURES/SKY.PNG");
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-attachment: fixed;
+      }
+
+      * {
+        -webkit-user-select: none;
+        user-select: none;
+      }
+
+      *,
+      *::before,
+      *::after,
+      a,
+      a:hover,
+      button,
+      button:hover,
+      button:disabled,
+      input,
+      input:hover,
+      select,
+      select:hover,
+      textarea,
+      textarea:hover,
+      label,
+      label:hover,
+      [role="button"],
+      [role="button"]:hover,
+      [role="tab"],
+      [role="tab"]:hover {
+        cursor: url("CONTENT/CURSOR/ARROWCURSOR.PNG") 0 0, auto;
+      }
+    </style>
+    <script src="CONTENT/WINDOWING/PROPERTIES/DROPDOWNS/DROPDOWN.JS" defer></script>
+    <script src="CONTENT/WEBBRIDGE.JS" defer></script>
+    <script src="CONTENT/WINDOWING/PROPERTIES/BRICKCOLOR/BRICKCOLOR.JS" defer></script>
+    <script src="CONTENT/RENDERING/OBJECTGEOMETRY.JS" defer></script>
+    <script src="CONTENT/RENDERING/OPTIMIZE/CULLING.JS" defer></script>
+    <script src="CONTENT/TEXTURES/IMAGELOADER.JS" defer></script>
+    <script src="CONTENT/RENDERING/LIGHTING/LIGHTING.JS" defer></script>
+    <script src="CONTENT/RENDERING/LIGHTING/SHADOWMAP.JS" defer></script>
+    <script src="CONTENT/RENDERING/LIGHTING/STENCILSHADOW.JS" defer></script>
+    <script src="CONTENT/RENDERING/LIGHTING/CONTACTSHADOW.JS" defer></script>
+    <script src="node_modules/fflate/umd/index.js" defer></script>
+    <script src="CONTENT/SOUNDS/SOUNDPLAYER.JS" defer></script>
+    <script src="CONTENT/CURSOR/CUSTOMCURSOR.JS" defer></script>
+    <script src="CONTENT/RENDERING/INTERACTION/SELECT.JS" defer></script>
+    <script src="CONTENT/RENDERING/INTERACTION/SNAPTOGRID.JS" defer></script>
+    <script src="CONTENT/WINDOWING/PROPERTIES/DROPDOWNS/FORMFACTOR/FORMFACTORSIZING.JS" defer></script>
+    <script src="CONTENT/RENDERING/INTERACTION/INPUT.JS" defer></script>
+    <script src="CONTENT/RENDERING/INTERACTION/DRAG.JS" defer></script>
+    <script src="CONTENT/RENDERING/INTERACTION/DRAGSELECTION.JS" defer></script>
+    <script src="CONTENT/WINDOWING/TOPBAR/TOOLS/HANDLEGIZ/HANDLEGIZGEOMETRY.JS" defer></script>
+    <script src="CONTENT/WINDOWING/TOPBAR/TOOLS/HANDLEGIZ/HANDLEGIZ.JS" defer></script>
+    <script src="CONTENT/RENDERING/RENDER.JS" defer></script>
+    <script src="CONTENT/WINDOWING/TOPBAR/TOOLS/UNDO/UNDO.JS" defer></script>
+    <script src="CONTENT/WINDOWING/TOPBAR/TOOLS/SURFACETYPE/SURFACETYPE.JS" defer></script>
+    <script src="CONTENT/WINDOWING/PLACELIBRARY/PLACELIBRARY.JS" defer></script>
+    <script src="CONTENT/WINDOWING/HELP/HELP.JS" defer></script>
+    <script src="CONTENT/WINDOWING/TOPBAR/TOOLBAR.JS" defer></script>
+    <script src="CONTENT/WINDOWING/CLASSICONS.JS" defer></script>
+    <script src="CONTENT/WINDOWING/EXPLORER/EXPLORER.JS" defer></script>
+    <script src="CONTENT/PHYSICS/SURFACETYPE/JOINTS/SNAP.JS" defer></script>
+    <script src="CONTENT/PHYSICS/SURFACETYPE/JOINTS/GLUE.JS" defer></script>
+    <script src="CONTENT/PHYSICS/SURFACETYPE/HINGE.JS" defer></script>
+    <script src="CONTENT/PHYSICS/COLLISION.JS" defer></script>
+    <script src="CONTENT/PHYSICS/PLAYERCHARACTERCONTROLLER.JS" defer></script>
+    <script src="CONTENT/PHYSICS/GRAVITY.JS" defer></script>
+    <script src="CONTENT/WINDOWING/PROPERTIES/PROPERTIES.JS" defer></script>
+    <script src="CONTENT/WINDOWING/ADDPARTS/ADDPARTS.JS" defer></script>
+    <script src="CONTENT/WINDOWING/STATS/STATS.JS" defer></script>
+    <script src="CONTENT/WINDOWING/NERDMODE/NERDMODE.JS" defer></script>
+    <script src="CONTENT/WINDOWING/WINDOWHANDLER.JS" defer></script>
+  </head>
+  <body>
+    <main class="StudioShell">
+      <section class="StudioWorkspace" aria-label="Workspace">
+        <div class="SceneCanvas" aria-label="MYDEFAULTPLACE.PBXL viewport"></div>
+      </section>
+    </main>
+  </body>
+</html>
