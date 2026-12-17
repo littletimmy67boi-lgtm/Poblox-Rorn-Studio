@@ -183,11 +183,18 @@
     ];
   }
 
+  // Skip seam/corner expansion for oversized parts so a large dragged part never
+  // over-expands shadow volume geometry into neighboring surfaces and causes stencil flips.
+  function IsLargePart(Entry) {
+    const [Hx, Hy, Hz] = Entry.Half;
+    return Math.max(Hx * 2, Hy * 2, Hz * 2) > 32;
+  }
+
   function ComputeSeamAdjustments(OpaqueEntries) {
     const Count = OpaqueEntries.length;
     for (let I = 0; I < Count; I += 1) {
       const A = OpaqueEntries[I];
-      if (A.Shape !== 'Block' && A.Shape !== 'Wedge') {
+      if ((A.Shape !== 'Block' && A.Shape !== 'Wedge') || IsLargePart(A)) {
         continue;
       }
       const Ma = A.Matrix;
@@ -265,7 +272,6 @@
         }
 
         if (!HadFaceTouch) {
-          // Seal 1D bevel corner seams where two walls meet only along a shared edge.
           let OverlapCount = 0;
           let EdgeAxes = [];
           for (let K = 0; K < 3; K += 1) {
@@ -381,7 +387,7 @@
         const Px = Item.Position[0];
         const Py = Item.Position[1];
         const Pz = Item.Position[2];
-        const SupportsFaceExpand = Shape === 'Block' || Shape === 'Wedge';
+        const SupportsFaceExpand = (Shape === 'Block' || Shape === 'Wedge') && !IsLargePart(Entry);
 
         for (let Index = 0; Index < HullVertCount; Index += 1) {
           const V = Hull.Vertices[Index];

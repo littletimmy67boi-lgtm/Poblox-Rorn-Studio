@@ -4,7 +4,7 @@ const Path = require('path');
 const { strToU8, strFromU8, unzipSync, zipSync } = require('fflate');
 
 const PlacesRoot = Path.join(__dirname, 'CONTENT', 'PLACES');
-const DefaultPlaceRelPath = 'YOURDEFAULTPLACE/MYDEFAULTPLACE.PBXL';
+const DefaultPlaceRelPath = 'YOURDEFAULTPLACE/MyDefaultPlace.pbxl';
 const BrickColorPath = Path.join(
   __dirname,
   'CONTENT',
@@ -227,8 +227,9 @@ IpcMain.handle('PlaceSave', (_Event, Scene, RelativePath) => {
 
 function CreateWindow() {
   const Win = new BrowserWindow({
-    width: 800,
-    height: 600,
+    width: 1200,
+    height: 780,
+    show: false,
     maximizable: true,
     fullscreen: false,
     fullscreenable: false,
@@ -238,8 +239,20 @@ function CreateWindow() {
     }
   });
 
+  Win.once('ready-to-show', () => {
+    Win.show();
+    Win.focus();
+    if (process.platform === 'darwin') {
+      App.focus({ steal: true });
+    }
+  });
+
   Win.webContents.on('preload-error', (_Event, PreloadPath, Err) => {
     console.error(`Failed to load preload script ${PreloadPath}.`, Err);
+  });
+
+  Win.webContents.on('did-fail-load', (_Event, ErrorCode, ErrorDescription) => {
+    console.error(`Failed to load studio window (${ErrorCode}): ${ErrorDescription}`);
   });
 
   Win.loadFile(Path.join(__dirname, 'POBLOXRORNSTUDIO.HTML'));

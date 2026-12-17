@@ -13,8 +13,8 @@
   let ClonePending = false;
   let Clipboard = [];
   let IdCounter = 0;
-  let CurrentPlaceRelPath = 'YOURDEFAULTPLACE/MYDEFAULTPLACE.PBXL';
-  let CurrentPlaceName = 'MYDEFAULTPLACE.PBXL';
+  let CurrentPlaceRelPath = 'YOURDEFAULTPLACE/MyDefaultPlace.pbxl';
+  let CurrentPlaceName = 'MyDefaultPlace.pbxl';
   const ExpandedNodes = new Set(['Game', 'Workspace']);
   const GameRoot = {
     Id: 'Game',
@@ -683,7 +683,7 @@
         }
         if (!SceneFile) {
           SceneFile = await window.showSaveFilePicker({
-            suggestedName: CurrentPlaceName || 'MYDEFAULTPLACE.PBXL',
+            suggestedName: CurrentPlaceName || 'MyDefaultPlace.pbxl',
             types: [{
               description: 'Poblox place archive',
               accept: { 'application/zip': ['.pbxl', '.PBXL'] }

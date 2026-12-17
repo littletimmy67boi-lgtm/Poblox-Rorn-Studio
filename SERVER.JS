@@ -6,7 +6,7 @@ const { strToU8, strFromU8, unzipSync, zipSync } = require('fflate');
 const Port = 3000;
 const Host = '0.0.0.0';
 const PlacesRoot = Path.join(__dirname, 'CONTENT', 'PLACES');
-const DefaultPlaceRelPath = 'YOURDEFAULTPLACE/MYDEFAULTPLACE.PBXL';
+const DefaultPlaceRelPath = 'YOURDEFAULTPLACE/MyDefaultPlace.pbxl';
 const BrickColorPath = Path.join(
   __dirname,
   'CONTENT',

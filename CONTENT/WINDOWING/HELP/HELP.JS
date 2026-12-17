@@ -111,7 +111,7 @@
         },
         {
           Heading: 'Adding Custom Library Places',
-          Body: 'Place any .PBXL file inside CONTENT/PLACES/DEFAULTPLACES/ (or a category subfolder under it) to make it appear automatically in the Place Library with part/joint stats and a rendered 3D preview.'
+          Body: 'Place any .pbxl file inside CONTENT/PLACES/DEFAULTPLACES/ (or a category subfolder under it) to make it appear automatically in the Place Library with part/joint stats and a rendered 3D preview.'
         }
       ]
     },

@@ -122,14 +122,18 @@
     varying vec2 vUv;
     varying float vSurfaceType;
     void main() {
-      gl_Position = uViewProjection * (uReflectionMatrix * vec4(aPosition, 1.0));
-      vWorldPosition = aPosition;
-      vNormal = aNormal;
+      vec4 WorldPos = uReflectionMatrix * vec4(aPosition, 1.0);
+      gl_Position = uViewProjection * WorldPos;
+      vWorldPosition = WorldPos.xyz;
+      vNormal = normalize((uReflectionMatrix * vec4(aNormal, 0.0)).xyz);
       vColor = aColor;
       vUv = aUv;
       vSurfaceType = aSurfaceType;
     }
   `;
+
+  // Unified, pass-consistent lighting so large dragged parts never jump between
+  // pass-0 base brightness and pass-1/pass-2 brightness across frames or passes.
   const FragmentShader = `
     #ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
@@ -152,11 +156,6 @@
     uniform vec3 uClipPoint;
     uniform vec3 uClipNormal;
     uniform vec2 uViewportSize;
-    uniform float uBounceCount;
-    uniform vec4 uBouncePos[6];
-    uniform vec3 uBounceColor[6];
-    uniform vec3 uBounceBoxMin[6];
-    uniform vec3 uBounceBoxMax[6];
     uniform sampler2D uStudsTex;
     uniform sampler2D uInletsTex;
     uniform sampler2D uGlueTex;
@@ -197,34 +196,6 @@
       return texture2D(uMirrorTex, clamp(ScreenUv, 0.0, 1.0)).rgb;
     }
 
-    vec3 ComputeBounceLight(vec3 WorldPos, vec3 Normal) {
-      vec3 Total = vec3(0.0);
-      for (int I = 0; I < 6; I++) {
-        if (float(I) >= uBounceCount) {
-          break;
-        }
-        vec3 BoxMin = uBounceBoxMin[I];
-        vec3 BoxMax = uBounceBoxMax[I];
-        vec3 MinDist = smoothstep(-0.45, -0.02, WorldPos - BoxMin);
-        vec3 MaxDist = smoothstep(-0.45, -0.02, BoxMax - WorldPos);
-        float BoxMask = MinDist.x * MinDist.y * MinDist.z * MaxDist.x * MaxDist.y * MaxDist.z;
-        if (BoxMask > 0.001) {
-          vec3 ToLight = uBouncePos[I].xyz - WorldPos;
-          float Dist = length(ToLight);
-          float Range = max(uBouncePos[I].w, 1.0);
-          if (Dist < Range) {
-            vec3 Dir = Dist > 0.001 ? ToLight / Dist : vec3(0.0, 1.0, 0.0);
-            float Falloff = 1.0 - smoothstep(Range * 0.15, Range, Dist);
-            float NormDist = Dist / max(Range * 0.48, 1.0);
-            float Atten = Falloff * Falloff / (1.0 + NormDist * NormDist);
-            float Wrap = clamp(dot(Normal, Dir) * 0.40 + 0.60, 0.22, 1.0);
-            Total += uBounceColor[I] * (Atten * Wrap * BoxMask);
-          }
-        }
-      }
-      return Total;
-    }
-
     void main() {
       if (uClipEnabled > 0.5 && dot(vWorldPosition - uClipPoint, uClipNormal) < -0.005) {
         discard;
@@ -238,7 +209,8 @@
         return;
       }
 
-      float NdotL = max(dot(Normal, uLightDirection), 0.0);
+      float RawNdotL = dot(Normal, uLightDirection);
+      float NdotL = max(RawNdotL, 0.0);
 
       vec3 SurfaceAlbedo = vColor;
       if (vSurfaceType > 0.5 && vSurfaceType < 3.5) {
@@ -275,11 +247,13 @@
       float ReflAmount = clamp(uReflectance, 0.0, 1.0);
       float MirrorAmount = (uUseMirrorTex > 0.5 || uUseMirrorCube > 0.5) ? clamp(uMirror, 0.0, 1.0) : 0.0;
 
+      vec3 HalfVec = normalize(uLightDirection + ViewDir);
+      float Specular = pow(max(dot(Normal, HalfVec), 0.0), 24.0) * 0.04 * SunScale * smoothstep(0.0, 0.03, NdotL);
+
+      // Keep single-pass (uLightPass > 1.5) and pass-0 equivalent so even if a pass is
+      // skipped or reordered on large dragged parts, brightness never drops to dark.
       if (uLightPass > 1.5) {
-        vec3 BounceLight = ComputeBounceLight(vWorldPosition, Normal);
-        vec3 HalfVec = normalize(uLightDirection + ViewDir);
-        float Specular = pow(max(dot(Normal, HalfVec), 0.0), 24.0) * 0.04 * SunScale * step(0.001, NdotL);
-        vec3 Color = SurfaceAlbedo * (AmbientLight + DirectLight + BounceLight) + vec3(Specular);
+        vec3 Color = SurfaceAlbedo * (AmbientLight + DirectLight) + vec3(Specular);
         if (ReflAmount > 0.0) {
           Color = mix(Color, SampleSky(reflect(-ViewDir, Normal)), ReflAmount);
         }
@@ -288,14 +262,11 @@
         }
         gl_FragColor = vec4(clamp(Color, 0.0, 1.0), Alpha);
       } else if (uLightPass > 0.5) {
-        vec3 HalfVec = normalize(uLightDirection + ViewDir);
-        float Specular = pow(max(dot(Normal, HalfVec), 0.0), 24.0) * 0.04 * SunScale * step(0.001, NdotL);
-        vec3 LitExtra = (SurfaceAlbedo * (DirectLight * 0.72) + vec3(Specular)) *
-          (1.0 - ReflAmount) * (1.0 - MirrorAmount);
+        float PassScale = mix(1.0, 0.25, clamp(max(ReflAmount, MirrorAmount), 0.0, 1.0));
+        vec3 LitExtra = SurfaceAlbedo * (DirectLight * 0.72 * PassScale) + vec3(Specular) * PassScale;
         gl_FragColor = vec4(clamp(LitExtra, 0.0, 1.0), 1.0);
       } else {
-        vec3 BounceLight = ComputeBounceLight(vWorldPosition, Normal);
-        vec3 BaseColor = SurfaceAlbedo * (AmbientLight + DirectLight * 0.28 + BounceLight);
+        vec3 BaseColor = SurfaceAlbedo * (AmbientLight + DirectLight) + vec3(Specular);
         if (ReflAmount > 0.0) {
           BaseColor = mix(BaseColor, SampleSky(reflect(-ViewDir, Normal)), ReflAmount);
         }
@@ -373,13 +344,29 @@
     ];
   }
 
-  function GetLightViewProjection(Parts) {
-    if (Parts.length === 0) {
+  function QuantizeValue(Value, Step) {
+    if (!Number.isFinite(Step) || Step <= 0) {
+      return Value;
+    }
+    return Math.round(Value / Step) * Step;
+  }
+
+  let CachedFrustumState = null;
+
+  function GetLightViewProjection(Parts, Options = {}) {
+    if (!Array.isArray(Parts) || Parts.length === 0) {
       return new Float32Array([
         1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1
       ]);
     }
 
+    const SnapStep = Number.isFinite(Options?.SnapStep) && Options.SnapStep > 0
+      ? Options.SnapStep
+      : 16;
+
+    // During active dragging of large parts, avoid shrinking/shifting the frustum every
+    // frame by growing bounds monotonically until drag ends or a large shift occurs.
+    const IsDragging = Boolean(Options?.IsDragging);
     const Minimum = [Infinity, Infinity, Infinity];
     const Maximum = [-Infinity, -Infinity, -Infinity];
     for (const Part of Parts) {
@@ -395,7 +382,22 @@
       }
     }
 
-    const Center = Minimum.map((Value, Axis) => (Value + Maximum[Axis]) / 2);
+    let RawCenterX = (Minimum[0] + Maximum[0]) / 2;
+    let RawCenterY = (Minimum[1] + Maximum[1]) / 2;
+    let RawCenterZ = (Minimum[2] + Maximum[2]) / 2;
+
+    if (IsDragging && CachedFrustumState) {
+      RawCenterX = CachedFrustumState.Center[0];
+      RawCenterY = CachedFrustumState.Center[1];
+      RawCenterZ = CachedFrustumState.Center[2];
+    }
+
+    const Center = [
+      QuantizeValue(RawCenterX, SnapStep),
+      QuantizeValue(RawCenterY, SnapStep),
+      QuantizeValue(RawCenterZ, SnapStep)
+    ];
+
     let Radius = 1;
     for (const Part of Parts) {
       const Matrix = window.PartGeometry?.GetRotationMatrix?.(Part.Item.Rotation);
@@ -408,6 +410,10 @@
           Math.hypot(...Position.map((Value, Axis) => Value - Center[Axis]))
         );
       }
+    }
+    Radius = Math.max(1, QuantizeValue(Radius, SnapStep));
+    if (IsDragging && CachedFrustumState) {
+      Radius = Math.max(Radius, CachedFrustumState.Radius);
     }
 
     const Eye = Center.map((Value, Axis) => Value + Direction[Axis] * (Radius + 10));
@@ -429,23 +435,52 @@
       }
     }
 
+    let SnappedMinX = Math.floor(LightMinimum[0] / SnapStep) * SnapStep;
+    let SnappedMaxX = Math.ceil(LightMaximum[0] / SnapStep) * SnapStep;
+    let SnappedMinY = Math.floor(LightMinimum[1] / SnapStep) * SnapStep;
+    let SnappedMaxY = Math.ceil(LightMaximum[1] / SnapStep) * SnapStep;
+    let SnappedMinZ = Math.floor(LightMinimum[2] / SnapStep) * SnapStep;
+    let SnappedMaxZ = Math.ceil(LightMaximum[2] / SnapStep) * SnapStep;
+
+    if (IsDragging && CachedFrustumState) {
+      SnappedMinX = Math.min(SnappedMinX, CachedFrustumState.Bounds[0]);
+      SnappedMaxX = Math.max(SnappedMaxX, CachedFrustumState.Bounds[1]);
+      SnappedMinY = Math.min(SnappedMinY, CachedFrustumState.Bounds[2]);
+      SnappedMaxY = Math.max(SnappedMaxY, CachedFrustumState.Bounds[3]);
+      SnappedMinZ = Math.min(SnappedMinZ, CachedFrustumState.Bounds[4]);
+      SnappedMaxZ = Math.max(SnappedMaxZ, CachedFrustumState.Bounds[5]);
+    }
+
+    CachedFrustumState = {
+      Center,
+      Radius,
+      Bounds: [SnappedMinX, SnappedMaxX, SnappedMinY, SnappedMaxY, SnappedMinZ, SnappedMaxZ]
+    };
+    if (!IsDragging) {
+      CachedFrustumState = null;
+    }
+
     const Margin = Math.max(
       0.5,
-      (LightMaximum[0] - LightMinimum[0] + LightMaximum[1] - LightMinimum[1]) * 0.02
+      (SnappedMaxX - SnappedMinX + SnappedMaxY - SnappedMinY) * 0.02
     );
-    const Near = Math.max(0.1, -LightMaximum[2] - Margin);
-    const Far = Math.max(Near + 1, -LightMinimum[2] + Margin);
+    const Near = Math.max(0.1, -SnappedMaxZ - Margin);
+    const Far = Math.max(Near + 1, -SnappedMinZ + Margin);
     return MultiplyMatrices(
       CreateOrthographic(
-        LightMinimum[0] - Margin,
-        LightMaximum[0] + Margin,
-        LightMinimum[1] - Margin,
-        LightMaximum[1] + Margin,
+        SnappedMinX - Margin,
+        SnappedMaxX + Margin,
+        SnappedMinY - Margin,
+        SnappedMaxY + Margin,
         Near,
         Far
       ),
       View
     );
+  }
+
+  function ResetFrustumCache() {
+    CachedFrustumState = null;
   }
 
   const IdentityMatrix4 = new Float32Array([
@@ -465,25 +500,6 @@
       2 * D * Nx, 2 * D * Ny, 2 * D * Nz, 1
     ]);
   }
-
-  const MaxBounceLights = 6;
-  const BouncePosData = new Float32Array(MaxBounceLights * 4);
-  const BounceColorData = new Float32Array(MaxBounceLights * 3);
-  const BounceBoxMinData = new Float32Array(MaxBounceLights * 3);
-  const BounceBoxMaxData = new Float32Array(MaxBounceLights * 3);
-  let BounceLightCount = 0;
-  let ActiveBounceLights = [];
-
-  const SkyProbeDirs = (() => {
-    const Dirs = [];
-    const Dy = 0.28;
-    const Horiz = Math.sqrt(1 - Dy * Dy);
-    for (let I = 0; I < 8; I += 1) {
-      const Angle = (I / 8) * Math.PI * 2;
-      Dirs.push([Math.cos(Angle) * Horiz, Dy, Math.sin(Angle) * Horiz]);
-    }
-    return Dirs;
-  })();
 
   function BuildOccluderList(Parts) {
     const Occluders = [];
@@ -543,73 +559,8 @@
   }
 
   function IntersectRayOccluder(Ox, Oy, Oz, Dx, Dy, Dz, MaxDist, Occ, Pad = 0) {
-    let TMin = 0.01;
+    let TMin = 0.0001;
     let TMax = MaxDist;
-
-    if (!Occ.Mat && Occ.Shape === 'Block') {
-      const Checks = [
-        [Ox, Dx, Occ.MinX - Pad, Occ.MaxX + Pad],
-        [Oy, Dy, Occ.MinY - Pad, Occ.MaxY + Pad],
-        [Oz, Dz, Occ.MinZ - Pad, Occ.MaxZ + Pad]
-      ];
-      for (let A = 0; A < 3; A += 1) {
-        const Origin = Checks[A][0];
-        const Dir = Checks[A][1];
-        const Lo = Checks[A][2];
-        const Hi = Checks[A][3];
-        if (Math.abs(Dir) < 1e-8) {
-          if (Origin < Lo || Origin > Hi) {
-            return -1;
-          }
-        } else {
-          const InvD = 1 / Dir;
-          let T0 = (Lo - Origin) * InvD;
-          let T1 = (Hi - Origin) * InvD;
-          if (T0 > T1) {
-            const Tmp = T0;
-            T0 = T1;
-            T1 = Tmp;
-          }
-          if (T0 > TMin) TMin = T0;
-          if (T1 < TMax) TMax = T1;
-          if (TMin > TMax) {
-            return -1;
-          }
-        }
-      }
-      return TMin <= TMax ? TMin : -1;
-    }
-
-    // Broadphase AABB check first for rotated / non-block shapes.
-    let BMin = 0.01;
-    let BMax = MaxDist;
-    const Broad = [
-      [Ox, Dx, Occ.MinX - Pad, Occ.MaxX + Pad],
-      [Oy, Dy, Occ.MinY - Pad, Occ.MaxY + Pad],
-      [Oz, Dz, Occ.MinZ - Pad, Occ.MaxZ + Pad]
-    ];
-    for (let A = 0; A < 3; A += 1) {
-      const Dir = Broad[A][1];
-      if (Math.abs(Dir) < 1e-8) {
-        if (Broad[A][0] < Broad[A][2] || Broad[A][0] > Broad[A][3]) {
-          return -1;
-        }
-      } else {
-        const InvD = 1 / Dir;
-        let T0 = (Broad[A][2] - Broad[A][0]) * InvD;
-        let T1 = (Broad[A][3] - Broad[A][0]) * InvD;
-        if (T0 > T1) {
-          const Tmp = T0;
-          T0 = T1;
-          T1 = Tmp;
-        }
-        if (T0 > BMin) BMin = T0;
-        if (T1 < BMax) BMax = T1;
-        if (BMin > BMax) {
-          return -1;
-        }
-      }
-    }
 
     let Lox = Ox - Occ.Px;
     let Loy = Oy - Occ.Py;
@@ -647,7 +598,7 @@
         return -1;
       }
       const T = (-B - Math.sqrt(Disc)) / (2 * A);
-      return T >= 0.01 && T <= MaxDist ? T : -1;
+      return T >= 0.0001 && T <= MaxDist ? T : -1;
     }
 
     const LocalChecks = [
@@ -686,7 +637,7 @@
     let BestOcc = null;
     for (let I = 0; I < Occluders.length; I += 1) {
       const HitT = IntersectRayOccluder(Ox, Oy, Oz, Dx, Dy, Dz, BestDist, Occluders[I], Pad);
-      if (HitT >= 0.01 && HitT < BestDist) {
+      if (HitT >= 0.0001 && HitT < BestDist) {
         if (AnyHit) {
           return { Dist: HitT, Occ: Occluders[I] };
         }
@@ -697,418 +648,12 @@
     return BestOcc ? { Dist: BestDist, Occ: BestOcc } : null;
   }
 
-  function HasRoofAt(Occluders, X, Y, Z) {
-    return Boolean(RaycastOccluders(Occluders, X, Y, Z, 0, 1, 0, 28, true));
-  }
-
-  function MeasureWallBound(Occluders, Windows, Cx, Cy, Cz, Dx, Dy, Dz, MaxDist) {
-    const IsHoriz = Math.abs(Dy) < 0.5;
-    const Offsets = Math.abs(Dx) > 0.5
-      ? [[0, 0, 0], [0, 1.4, 0], [0, -1.2, 0], [0, 0, 1.5], [0, 0, -1.5], [0, 0, 4.2], [0, 0, -4.2], [0, 2.8, 0], [0, -2.8, 0]]
-      : Math.abs(Dz) > 0.5
-        ? [[0, 0, 0], [0, 1.4, 0], [0, -1.2, 0], [1.5, 0, 0], [-1.5, 0, 0], [4.2, 0, 0], [-4.2, 0, 0], [0, 2.8, 0], [0, -2.8, 0]]
-        : [[0, 0, 0], [1.5, 0, 0], [-1.5, 0, 0], [0, 0, 1.5], [0, 0, -1.5]];
-    const Hits = [];
-    let ExteriorLimit = MaxDist;
-
-    for (let I = 0; I < Offsets.length; I += 1) {
-      const Off = Offsets[I];
-      const Ox = Cx + Off[0];
-      const Oy = Cy + Off[1];
-      const Oz = Cz + Off[2];
-      const Hit = RaycastOccluders(Occluders, Ox, Oy, Oz, Dx, Dy, Dz, MaxDist, false);
-      if (Hit) {
-        if (I < 5) {
-          Hits.push(Hit.Dist);
-        }
-        if (IsHoriz && Hit.Dist < ExteriorLimit) {
-          const BeyondX = Ox + Dx * (Hit.Dist + 1.6);
-          const BeyondZ = Oz + Dz * (Hit.Dist + 1.6);
-          if (!HasRoofAt(Occluders, BeyondX, Cy, BeyondZ)) {
-            ExteriorLimit = Hit.Dist;
-          }
-        }
-      }
-    }
-
-    if (IsHoriz && Windows && Windows.length > 0) {
-      const WinHit = RaycastOccluders(Windows, Cx, Cy, Cz, Dx, Dy, Dz, ExteriorLimit, false);
-      if (WinHit && WinHit.Dist < ExteriorLimit) {
-        const BeyondX = Cx + Dx * (WinHit.Dist + 1.6);
-        const BeyondZ = Cz + Dz * (WinHit.Dist + 1.6);
-        if (!HasRoofAt(Occluders, BeyondX, Cy, BeyondZ)) {
-          ExteriorLimit = WinHit.Dist;
-        }
-      }
-    }
-
-    let Bound = ExteriorLimit;
-    if (Hits.length >= 2) {
-      Hits.sort((A, B) => A - B);
-      Bound = Math.min(Bound, Hits[Math.floor(Hits.length * 0.35)]);
-    } else if (Hits.length === 1) {
-      Bound = Math.min(Bound, Hits[0]);
-    }
-
-    if (IsHoriz && Bound >= MaxDist - 0.5) {
-      const RoofHit = RaycastOccluders(Occluders, Cx, Cy, Cz, 0, 1, 0, 28, false);
-      if (RoofHit) {
-        const Occ = RoofHit.Occ;
-        const EdgeDist = Dx > 0.5
-          ? Occ.MaxX - Cx
-          : Dx < -0.5
-            ? Cx - Occ.MinX
-            : Dz > 0.5
-              ? Occ.MaxZ - Cz
-              : Cz - Occ.MinZ;
-        if (EdgeDist > 0.2 && EdgeDist < Bound) {
-          const BeyondX = Cx + Dx * (EdgeDist + 1.2);
-          const BeyondZ = Cz + Dz * (EdgeDist + 1.2);
-          if (!HasRoofAt(Occluders, BeyondX, Cy, BeyondZ)) {
-            Bound = EdgeDist;
-          }
-        }
-      }
-    }
-
-    return Bound;
-  }
-
   function ClearBounceLights() {
-    BounceLightCount = 0;
-    ActiveBounceLights = [];
-    BouncePosData.fill(0);
-    BounceColorData.fill(0);
-    BounceBoxMinData.fill(0);
-    BounceBoxMaxData.fill(0);
+    return [];
   }
 
-  function UpdateBounceLights(Parts) {
-    ClearBounceLights();
-    if (Settings.Shadows === false || SunVisibility <= 0.01 || !Array.isArray(Parts) || Parts.length === 0) {
-      return [];
-    }
-
-    const { Occluders, Windows } = BuildOccluderList(Parts);
-    if (Occluders.length === 0) {
-      return [];
-    }
-
-    const Lx = Direction[0];
-    const Ly = Direction[1];
-    const Lz = Direction[2];
-    const SunScale = Math.max(Settings.Brightness, 0) * SunVisibility;
-    const Probes = [];
-
-    // Pass A: Direct light & sky openings through Transparency >= 0.6 window panes into covered rooms.
-    for (const Win of Windows) {
-      const AxisIdx = Win.Hx <= Win.Hy && Win.Hx <= Win.Hz
-        ? 0
-        : Win.Hy <= Win.Hz
-          ? 1
-          : 2;
-      let Nx = AxisIdx === 0 ? 1 : 0;
-      let Ny = AxisIdx === 1 ? 1 : 0;
-      let Nz = AxisIdx === 2 ? 1 : 0;
-      if (Win.Mat) {
-        const M = Win.Mat;
-        Nx = M[AxisIdx];
-        Ny = M[3 + AxisIdx];
-        Nz = M[6 + AxisIdx];
-      }
-      const HalfThick = AxisIdx === 0 ? Win.Hx : AxisIdx === 1 ? Win.Hy : Win.Hz;
-      const StepOut = HalfThick + 1.4;
-
-      for (const Sign of [1, -1]) {
-        const Ix = Win.Px + Nx * StepOut * Sign;
-        const Iy = Win.Py + Ny * StepOut * Sign;
-        const Iz = Win.Pz + Nz * StepOut * Sign;
-        const RoofHit = RaycastOccluders(Occluders, Ix, Iy, Iz, 0, 1, 0, 32, false);
-        const FloorHit = RaycastOccluders(Occluders, Ix, Iy, Iz, 0, -1, 0, 32, false);
-        if (!RoofHit || !FloorHit) {
-          continue;
-        }
-        const RoomHeight = RoofHit.Dist + FloorHit.Dist;
-        if (RoomHeight < 1.8 || RoomHeight > 40) {
-          continue;
-        }
-
-        const FloorY = Iy - FloorHit.Dist;
-        const MidY = FloorY + Math.min(RoomHeight * 0.48, 4.5);
-        const BeamHit = RaycastOccluders(Occluders, Win.Px, Win.Py, Win.Pz, -Lx, -Ly, -Lz, 42, false, 0.02);
-        const OutsideSun = !RaycastOccluders(Occluders, Win.Px, Win.Py, Win.Pz, Lx, Ly, Lz, 350, true, 0.02);
-        const OutsideSky = !RaycastOccluders(
-          Occluders,
-          Win.Px - Nx * StepOut * Sign,
-          Win.Py - Ny * StepOut * Sign,
-          Win.Pz - Nz * StepOut * Sign,
-          0,
-          1,
-          0,
-          80,
-          true,
-          0.02
-        );
-
-        let SunEnergy = 0;
-        let PatchX = Ix;
-        let PatchY = MidY;
-        let PatchZ = Iz;
-        let Tint = [1.0, 0.985, 0.95];
-
-        if (OutsideSun) {
-          SunEnergy = 1.0;
-          if (BeamHit) {
-            PatchX = Win.Px - Lx * BeamHit.Dist;
-            PatchY = Math.max(FloorY + 0.8, Win.Py - Ly * BeamHit.Dist);
-            PatchZ = Win.Pz - Lz * BeamHit.Dist;
-            const C = BeamHit.Occ.Color;
-            Tint = [
-              0.76 + C[0] * 0.24,
-              0.75 + C[1] * 0.24,
-              0.73 + C[2] * 0.23
-            ];
-          }
-        } else if (OutsideSky) {
-          SunEnergy = 0.42;
-          Tint = [0.80, 0.89, 1.0];
-        }
-
-        if (SunEnergy > 0) {
-          Probes.push({
-            X: (Ix + PatchX) * 0.5,
-            Y: (MidY + PatchY) * 0.5,
-            Z: (Iz + PatchZ) * 0.5,
-            RoomX: Ix,
-            RoomY: MidY,
-            RoomZ: Iz,
-            Energy: SunEnergy,
-            Tint
-          });
-        }
-      }
-    }
-
-    // Pass B: Covered roofs (finds open window holes, doors, or missing walls).
-    const CandidateRoofs = Occluders
-      .filter((Occ) => !Occ.IsBaseplate && (Occ.MaxX - Occ.MinX) >= 1.8 && (Occ.MaxZ - Occ.MinZ) >= 1.8)
-      .sort((A, B) => (B.MaxX - B.MinX) * (B.MaxZ - B.MinZ) - (A.MaxX - A.MinX) * (A.MaxZ - A.MinZ))
-      .slice(0, 20);
-
-    let Budget = 64;
-    for (const Roof of CandidateRoofs) {
-      if (Budget <= 0) {
-        break;
-      }
-      const SpanX = Roof.MaxX - Roof.MinX;
-      const SpanZ = Roof.MaxZ - Roof.MinZ;
-      const StepsX = SpanX > 10 ? 3 : 2;
-      const StepsZ = SpanZ > 10 ? 3 : 2;
-      const MarginX = Math.min(SpanX * 0.3, Math.max(1.4, SpanX * 0.15));
-      const MarginZ = Math.min(SpanZ * 0.3, Math.max(1.4, SpanZ * 0.15));
-
-      for (let Ix = 0; Ix < StepsX; Ix += 1) {
-        for (let Iz = 0; Iz < StepsZ; Iz += 1) {
-          if (Budget <= 0) {
-            break;
-          }
-          Budget -= 1;
-          const Px = Roof.MinX + MarginX + (SpanX - MarginX * 2) * (StepsX > 1 ? Ix / (StepsX - 1) : 0.5);
-          const Pz = Roof.MinZ + MarginZ + (SpanZ - MarginZ * 2) * (StepsZ > 1 ? Iz / (StepsZ - 1) : 0.5);
-          const FloorHit = RaycastOccluders(Occluders, Px, Roof.MinY - 0.15, Pz, 0, -1, 0, 36, false);
-          if (!FloorHit) {
-            continue;
-          }
-          const FloorY = Roof.MinY - 0.15 - FloorHit.Dist;
-          const RoomHeight = Roof.MinY - FloorY;
-          if (RoomHeight < 1.8 || RoomHeight > 36) {
-            continue;
-          }
-          const MidY = FloorY + Math.min(RoomHeight * 0.48, 4.5);
-
-          let WallHits = 0;
-          if (RaycastOccluders(Occluders, Px, MidY, Pz, 1, 0, 0, 44, true)) WallHits += 1;
-          if (RaycastOccluders(Occluders, Px, MidY, Pz, -1, 0, 0, 44, true)) WallHits += 1;
-          if (RaycastOccluders(Occluders, Px, MidY, Pz, 0, 0, 1, 44, true)) WallHits += 1;
-          if (RaycastOccluders(Occluders, Px, MidY, Pz, 0, 0, -1, 44, true)) WallHits += 1;
-          if (WallHits < 1) {
-            continue;
-          }
-
-          let SunHits = 0;
-          const SunSampleOffsets = [[0, 0], [2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]];
-          let SunAccumX = 0;
-          let SunAccumZ = 0;
-          for (const Off of SunSampleOffsets) {
-            const Ox = Off[0];
-            const Oz = Off[1];
-            const Sx = Px + Ox;
-            const Sz = Pz + Oz;
-            if (Ox !== 0 || Oz !== 0) {
-              const OffLen = Math.hypot(Ox, Oz);
-              if (RaycastOccluders(Occluders, Px, MidY, Pz, Ox / OffLen, 0, Oz / OffLen, OffLen + 0.1, true)) {
-                continue;
-              }
-              if (!RaycastOccluders(Occluders, Sx, FloorY + 0.35, Sz, 0, 1, 0, RoomHeight + 0.5, true)) {
-                continue;
-              }
-            }
-            if (!RaycastOccluders(Occluders, Sx, FloorY + 0.35, Sz, Lx, Ly, Lz, 350, true, 0.08)) {
-              SunHits += 1;
-              SunAccumX += Sx;
-              SunAccumZ += Sz;
-            }
-          }
-
-          let SkyEscapes = 0;
-          if (WallHits >= 2) {
-            for (const SkyDir of SkyProbeDirs) {
-              if (!RaycastOccluders(Occluders, Px, MidY, Pz, SkyDir[0], SkyDir[1], SkyDir[2], 46, true, 0.08)) {
-                SkyEscapes += 1;
-              }
-            }
-          }
-
-          if (SunHits === 0 && SkyEscapes === 0) {
-            continue;
-          }
-
-          const EnclosureScale = WallHits >= 2 ? 1.0 : 0.48;
-          const DirectFrac = SunHits / SunSampleOffsets.length;
-          const SkyFrac = Math.min(1, SkyEscapes / 3);
-          const Energy = (DirectFrac * 0.95 + SkyFrac * 0.36) * EnclosureScale;
-          if (Energy < 0.08) {
-            continue;
-          }
-
-          const C = FloorHit.Occ.Color;
-          const WarmMix = Math.min(1, DirectFrac * 1.4);
-          const Tint = [
-            (0.78 + C[0] * 0.22) * (0.86 + 0.14 * WarmMix),
-            (0.84 + C[1] * 0.16) * (0.90 + 0.09 * WarmMix),
-            0.96 - 0.04 * WarmMix + C[2] * 0.08
-          ];
-
-          const AnchorX = SunHits > 0 ? SunAccumX / SunHits : Px;
-          const AnchorZ = SunHits > 0 ? SunAccumZ / SunHits : Pz;
-          Probes.push({
-            X: (Px + AnchorX) * 0.5,
-            Y: MidY,
-            Z: (Pz + AnchorZ) * 0.5,
-            RoomX: Px,
-            RoomY: MidY,
-            RoomZ: Pz,
-            Energy,
-            Tint
-          });
-        }
-      }
-    }
-
-    if (Probes.length === 0) {
-      return [];
-    }
-
-    // Merge nearby probes inside the same unoccluded room.
-    const Clusters = [];
-    for (const Probe of Probes) {
-      let Target = null;
-      for (const Cluster of Clusters) {
-        const Dx = Probe.RoomX - Cluster.RoomX;
-        const Dy = Probe.RoomY - Cluster.RoomY;
-        const Dz = Probe.RoomZ - Cluster.RoomZ;
-        const Dist = Math.hypot(Dx, Dy, Dz);
-        if (Dist < 18 && !RaycastOccluders(Occluders, Cluster.RoomX, Cluster.RoomY, Cluster.RoomZ, Dx / (Dist || 1), Dy / (Dist || 1), Dz / (Dist || 1), Dist, true)) {
-          Target = Cluster;
-          break;
-        }
-      }
-      if (!Target) {
-        Clusters.push({
-          ...Probe,
-          WeightSum: Probe.Energy,
-          MaxEnergy: Probe.Energy,
-          Count: 1
-        });
-      } else {
-        const W = Probe.Energy;
-        const TotalW = Target.WeightSum + W;
-        Target.X = (Target.X * Target.WeightSum + Probe.X * W) / TotalW;
-        Target.Y = (Target.Y * Target.WeightSum + Probe.Y * W) / TotalW;
-        Target.Z = (Target.Z * Target.WeightSum + Probe.Z * W) / TotalW;
-        Target.RoomX = (Target.RoomX * Target.WeightSum + Probe.RoomX * W) / TotalW;
-        Target.RoomY = (Target.RoomY * Target.WeightSum + Probe.RoomY * W) / TotalW;
-        Target.RoomZ = (Target.RoomZ * Target.WeightSum + Probe.RoomZ * W) / TotalW;
-        Target.Tint = [
-          (Target.Tint[0] * Target.WeightSum + Probe.Tint[0] * W) / TotalW,
-          (Target.Tint[1] * Target.WeightSum + Probe.Tint[1] * W) / TotalW,
-          (Target.Tint[2] * Target.WeightSum + Probe.Tint[2] * W) / TotalW
-        ];
-        Target.WeightSum = TotalW;
-        Target.MaxEnergy = Math.max(Target.MaxEnergy, W);
-        Target.Count += 1;
-      }
-    }
-
-    Clusters.sort((A, B) => B.WeightSum - A.WeightSum);
-    const Chosen = Clusters.slice(0, MaxBounceLights);
-
-    for (let I = 0; I < Chosen.length; I += 1) {
-      const C = Chosen[I];
-      const MaxBound = 36;
-      const PosX = MeasureWallBound(Occluders, Windows, C.RoomX, C.RoomY, C.RoomZ, 1, 0, 0, MaxBound);
-      const NegX = MeasureWallBound(Occluders, Windows, C.RoomX, C.RoomY, C.RoomZ, -1, 0, 0, MaxBound);
-      const PosY = MeasureWallBound(Occluders, Windows, C.RoomX, C.RoomY, C.RoomZ, 0, 1, 0, 26);
-      const NegY = MeasureWallBound(Occluders, Windows, C.RoomX, C.RoomY, C.RoomZ, 0, -1, 0, 26);
-      const PosZ = MeasureWallBound(Occluders, Windows, C.RoomX, C.RoomY, C.RoomZ, 0, 0, 1, MaxBound);
-      const NegZ = MeasureWallBound(Occluders, Windows, C.RoomX, C.RoomY, C.RoomZ, 0, 0, -1, MaxBound);
-
-      const BoxMinX = C.RoomX - NegX;
-      const BoxMaxX = C.RoomX + PosX;
-      const BoxMinY = C.RoomY - NegY;
-      const BoxMaxY = C.RoomY + PosY;
-      const BoxMinZ = C.RoomZ - NegZ;
-      const BoxMaxZ = C.RoomZ + PosZ;
-
-      const RoomCenterX = (BoxMinX + BoxMaxX) * 0.5;
-      const RoomCenterY = (BoxMinY + BoxMaxY) * 0.5;
-      const RoomCenterZ = (BoxMinZ + BoxMaxZ) * 0.5;
-      const LightX = C.X * 0.45 + RoomCenterX * 0.55;
-      const LightY = Math.min(BoxMaxY - 0.5, Math.max(BoxMinY + 0.5, C.Y * 0.5 + RoomCenterY * 0.5));
-      const LightZ = C.Z * 0.45 + RoomCenterZ * 0.55;
-
-      const Span = Math.hypot(BoxMaxX - BoxMinX, BoxMaxY - BoxMinY, BoxMaxZ - BoxMinZ);
-      const Range = Math.min(54, Math.max(18, Span * 0.95));
-      const Strength = Math.min(0.56, (0.24 + 0.28 * Math.min(1, C.MaxEnergy + C.WeightSum * 0.15)) * SunScale);
-
-      BouncePosData[I * 4] = LightX;
-      BouncePosData[I * 4 + 1] = LightY;
-      BouncePosData[I * 4 + 2] = LightZ;
-      BouncePosData[I * 4 + 3] = Range;
-
-      BounceColorData[I * 3] = C.Tint[0] * Strength;
-      BounceColorData[I * 3 + 1] = C.Tint[1] * Strength;
-      BounceColorData[I * 3 + 2] = C.Tint[2] * Strength;
-
-      BounceBoxMinData[I * 3] = BoxMinX;
-      BounceBoxMinData[I * 3 + 1] = BoxMinY;
-      BounceBoxMinData[I * 3 + 2] = BoxMinZ;
-
-      BounceBoxMaxData[I * 3] = BoxMaxX;
-      BounceBoxMaxData[I * 3 + 1] = BoxMaxY;
-      BounceBoxMaxData[I * 3 + 2] = BoxMaxZ;
-
-      ActiveBounceLights.push({
-        Position: [LightX, LightY, LightZ],
-        Range,
-        Strength,
-        BoxMin: [BoxMinX, BoxMinY, BoxMinZ],
-        BoxMax: [BoxMaxX, BoxMaxY, BoxMaxZ]
-      });
-    }
-
-    BounceLightCount = Chosen.length;
-    return ActiveBounceLights;
+  function UpdateBounceLights() {
+    return [];
   }
 
   function GetUniforms(Gl, Program) {
@@ -1131,11 +676,6 @@
       ClipPoint: Gl.getUniformLocation(Program, 'uClipPoint'),
       ClipNormal: Gl.getUniformLocation(Program, 'uClipNormal'),
       ViewportSize: Gl.getUniformLocation(Program, 'uViewportSize'),
-      BounceCount: Gl.getUniformLocation(Program, 'uBounceCount'),
-      BouncePos: Gl.getUniformLocation(Program, 'uBouncePos[0]'),
-      BounceColor: Gl.getUniformLocation(Program, 'uBounceColor[0]'),
-      BounceBoxMin: Gl.getUniformLocation(Program, 'uBounceBoxMin[0]'),
-      BounceBoxMax: Gl.getUniformLocation(Program, 'uBounceBoxMax[0]'),
       StudsTex: Gl.getUniformLocation(Program, 'uStudsTex'),
       InletsTex: Gl.getUniformLocation(Program, 'uInletsTex'),
       GlueTex: Gl.getUniformLocation(Program, 'uGlueTex'),
@@ -1182,21 +722,6 @@
     Gl.uniform1f(Uniforms.UseMirrorTex, 0);
     Gl.uniform1f(Uniforms.UseMirrorCube, 0);
     Gl.uniform2f(Uniforms.ViewportSize, ViewportWidth, ViewportHeight);
-    if (Uniforms.BounceCount !== null) {
-      Gl.uniform1f(Uniforms.BounceCount, BounceLightCount);
-    }
-    if (Uniforms.BouncePos !== null) {
-      Gl.uniform4fv(Uniforms.BouncePos, BouncePosData);
-    }
-    if (Uniforms.BounceColor !== null) {
-      Gl.uniform3fv(Uniforms.BounceColor, BounceColorData);
-    }
-    if (Uniforms.BounceBoxMin !== null) {
-      Gl.uniform3fv(Uniforms.BounceBoxMin, BounceBoxMinData);
-    }
-    if (Uniforms.BounceBoxMax !== null) {
-      Gl.uniform3fv(Uniforms.BounceBoxMax, BounceBoxMaxData);
-    }
     if (SurfaceTextures) {
       Gl.activeTexture(Gl.TEXTURE1);
       Gl.bindTexture(Gl.TEXTURE_2D, SurfaceTextures.Studs);
@@ -1246,21 +771,19 @@
     ComputeSunDirection,
     SetSettings,
     GetSettings,
+    BuildOccluderList,
+    IntersectRayOccluder,
+    RaycastOccluders,
     UpdateBounceLights,
     ClearBounceLights,
-    GetBounceLights: () => ActiveBounceLights.map((Entry) => ({
-      Position: [...Entry.Position],
-      Range: Entry.Range,
-      Strength: Entry.Strength,
-      BoxMin: [...Entry.BoxMin],
-      BoxMax: [...Entry.BoxMax]
-    })),
+    GetBounceLights: () => [],
     VertexShader,
     FragmentShader,
     IdentityMatrix4,
     CreateReflectionMatrix,
     MultiplyMatrices,
     GetLightViewProjection,
+    ResetFrustumCache,
     GetUniforms,
     Apply,
     SetMaterial

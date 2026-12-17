@@ -261,7 +261,7 @@
         EmptyBox.append(CreateEl(
           'span',
           null,
-          'No places in DEFAULTPLACES/ yet. Add .PBXL files to CONTENT/PLACES/DEFAULTPLACES/ to browse them here.'
+          'No places in DEFAULTPLACES/ yet. Add .pbxl files to CONTENT/PLACES/DEFAULTPLACES/ to browse them here.'
         ));
       } else {
         EmptyBox.append(CreateEl('span', null, 'No places match your current search or category filter.'));

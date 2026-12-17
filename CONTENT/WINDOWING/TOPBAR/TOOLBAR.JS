@@ -600,7 +600,7 @@
     });
     Canvas.append(PlacePickerModal);
 
-    let OpenPlaceName = 'MYDEFAULTPLACE.PBXL';
+    let OpenPlaceName = 'MyDefaultPlace.pbxl';
     let HasOpenPlace = true;
     let LibraryTabOpen = true;
     let HelpTabOpen = false;
@@ -801,7 +801,7 @@
       RenderTabs();
     }
 
-    function ShowPlaceTab(Name = 'MYDEFAULTPLACE.PBXL') {
+    function ShowPlaceTab(Name = 'MyDefaultPlace.pbxl') {
       OpenPlaceName = Name;
       HasOpenPlace = true;
       ActiveTab = 'place';
@@ -826,7 +826,7 @@
           return;
         }
         if (!Array.isArray(Places) || Places.length === 0) {
-          PlacePickerStatus.textContent = 'No .PBXL places found in PLACES/.';
+          PlacePickerStatus.textContent = 'No .pbxl places found in PLACES/.';
           return;
         }
         PlacePickerStatus.textContent = '';
@@ -898,13 +898,13 @@
       PlacePickerCancel.hidden = true;
       const OpenedName = Event.detail?.Name ||
         window.Explorer?.GetCurrentPlace?.().split('/').pop() ||
-        'MYDEFAULTPLACE.PBXL';
+        'MyDefaultPlace.pbxl';
       ShowPlaceTab(OpenedName);
     });
 
     Toolbar.append(Tools, Tabs);
     Workspace.insertBefore(Toolbar, Canvas);
-    ShowPlaceTab('MYDEFAULTPLACE.PBXL');
+    ShowPlaceTab('MyDefaultPlace.pbxl');
 
     return Toolbar;
   }

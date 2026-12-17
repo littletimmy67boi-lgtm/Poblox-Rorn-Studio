@@ -1,5 +1,5 @@
 (() => {
-  if (window.PlaceBridge) {
+  if (window.PlaceBridge || window.location.protocol === 'file:') {
     return;
   }
 
@@ -12,7 +12,7 @@
 
   window.PlaceBridge = {
     async LoadBrickColors() {
-      const Response = await fetch('api/brick-colors');
+      const Response = await fetch(new URL('CONTENT/WINDOWING/PROPERTIES/BRICKCOLOR/BRICKCOLOR.JSON', document.baseURI));
       if (!Response.ok) {
         throw new Error(`BrickColor data request failed with status ${Response.status}`);
       }
