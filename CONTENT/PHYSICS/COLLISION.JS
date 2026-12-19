@@ -105,7 +105,7 @@
   }
 
   function CanCollide(Item) {
-    return Boolean(Item && Item.ClassName === 'BasePart' && Item.CanCollide !== false);
+    return Boolean(Item && (Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat') && Item.CanCollide !== false);
   }
 
   function IsUniformSphere(Body) {
@@ -1756,7 +1756,7 @@
 
     ApplyWarmStartAndWake(Contacts);
 
-    const Friction = 0.65;
+    const Friction = 0.85;
     const DynamicSet = new Set();
     const InitPositions = new Map();
 

@@ -17,7 +17,10 @@
     { Key: 'GeographicLatitude', Label: 'GeographicLatitude', Type: 'number', Editable: true, Min: -90, Max: 90 },
     { Key: 'WalkSpeed', Label: 'WalkSpeed', Type: 'number', Editable: true, Min: 0 },
     { Key: 'JumpPower', Label: 'JumpPower', Type: 'number', Editable: true, Min: 0 },
-    { Key: 'Gravity', Label: 'Gravity', Type: 'number', Editable: true, Min: 0 }
+    { Key: 'Gravity', Label: 'Gravity', Type: 'number', Editable: true, Min: 0 },
+    { Key: 'UnitPerTileH', Label: 'UnitPerTileH', Type: 'number', Editable: true, Min: 0.01 },
+    { Key: 'UnitPerTileV', Label: 'UnitPerTileV', Type: 'number', Editable: true, Min: 0.01 },
+    { Key: 'Force', Label: 'Force', Type: 'vector', Editable: true }
   ];
 
   function IsJointClass(ClassName) {
@@ -160,13 +163,13 @@
         return [];
       }
       if (!Items.every((Item) =>
-        Item.ClassName === 'BasePart' || Item.ClassName === 'Model' || Item.ClassName === 'PlayerModel'
+        Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat' || Item.ClassName === 'Model' || Item.ClassName === 'PlayerModel'
       )) {
         return [];
       }
       return window.Explorer?.GetDescendantBaseParts
         ? window.Explorer.GetDescendantBaseParts(Items)
-        : Items.filter((Item) => Item.ClassName === 'BasePart');
+        : Items.filter((Item) => Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat');
     }
 
     const BrickColorRow = document.createElement('div');
@@ -304,7 +307,7 @@
         const Joints = [...SelectedItems];
         StartPropertyPick(Button, {
           IncludeLocked: true,
-          Filter: (Candidate) => Candidate?.ClassName === 'BasePart',
+          Filter: (Candidate) => Candidate?.ClassName === 'BasePart' || Candidate?.ClassName === 'SpawnLocation' || Candidate?.ClassName === 'Seat',
           OnPick(Part) {
             const BeforeScene = window.Explorer.SnapshotScene();
             for (const Joint of Joints) {
@@ -334,7 +337,7 @@
         const Joints = [...SelectedItems];
         StartPropertyPick(Button, {
           IncludeLocked: true,
-          Filter: (Candidate) => Candidate?.ClassName === 'BasePart',
+          Filter: (Candidate) => Candidate?.ClassName === 'BasePart' || Candidate?.ClassName === 'SpawnLocation' || Candidate?.ClassName === 'Seat',
           OnPick(Part) {
             const BeforeScene = window.Explorer.SnapshotScene();
             for (const Joint of Joints) {
@@ -439,6 +442,18 @@
     ShadowsInput.setAttribute('aria-label', 'Shadows');
     ShadowsRow.append(ShadowsLabel, ShadowsInput);
 
+    const EnabledRow = document.createElement('label');
+    EnabledRow.className = 'PropertiesToggleRow';
+    EnabledRow.hidden = true;
+    const EnabledLabel = document.createElement('span');
+    EnabledLabel.className = 'PropertiesLabel';
+    EnabledLabel.textContent = 'Enabled';
+    const EnabledInput = document.createElement('input');
+    EnabledInput.className = 'PropertiesToggle';
+    EnabledInput.type = 'checkbox';
+    EnabledInput.setAttribute('aria-label', 'Enabled');
+    EnabledRow.append(EnabledLabel, EnabledInput);
+
     const OutlinesRow = document.createElement('label');
     OutlinesRow.className = 'PropertiesToggleRow';
     OutlinesRow.hidden = true;
@@ -489,6 +504,115 @@
     ControllerValueBox.readOnly = true;
     ControllerValueBox.value = 'Controller1';
     ControllerValueBox.setAttribute('aria-label', 'Controller');
+
+    const Image2DTextureRow = document.createElement('div');
+    Image2DTextureRow.className = 'PropertiesRow PropertiesTargetRow';
+    Image2DTextureRow.hidden = true;
+    const Image2DTextureLabel = document.createElement('span');
+    Image2DTextureLabel.className = 'PropertiesLabel';
+    Image2DTextureLabel.textContent = 'Texture';
+    const Image2DTextureInput = document.createElement('input');
+    Image2DTextureInput.className = 'PropertiesValue';
+    Image2DTextureInput.type = 'text';
+    Image2DTextureInput.autocomplete = 'off';
+    Image2DTextureInput.spellcheck = false;
+    Image2DTextureInput.setAttribute('aria-label', 'Texture');
+    Image2DTextureInput.disabled = true;
+    const Image2DFileInput = document.createElement('input');
+    Image2DFileInput.type = 'file';
+    Image2DFileInput.accept = 'image/*';
+    Image2DFileInput.hidden = true;
+    const Image2DFileButton = document.createElement('button');
+    Image2DFileButton.className = 'PropertiesTargetButton';
+    Image2DFileButton.type = 'button';
+    Image2DFileButton.textContent = 'File';
+    Image2DFileButton.setAttribute('aria-label', 'Choose image file');
+    Image2DFileButton.disabled = true;
+    Image2DFileButton.addEventListener('click', () => {
+      Image2DFileInput.value = '';
+      Image2DFileInput.click();
+    });
+    Image2DTextureRow.append(Image2DTextureLabel, Image2DTextureInput, Image2DFileButton, Image2DFileInput);
+
+    const Image2DFaceRow = document.createElement('div');
+    Image2DFaceRow.className = 'PropertiesRow PropertiesSurfaceRow';
+    Image2DFaceRow.hidden = true;
+    const Image2DFaceLabel = document.createElement('span');
+    Image2DFaceLabel.className = 'PropertiesLabel';
+    Image2DFaceLabel.textContent = 'Face';
+    const Image2DFaceValueBox = document.createElement('input');
+    Image2DFaceValueBox.className = 'PropertiesValue';
+    Image2DFaceValueBox.type = 'text';
+    Image2DFaceValueBox.readOnly = true;
+    Image2DFaceValueBox.value = 'Top';
+    Image2DFaceValueBox.setAttribute('aria-label', 'Face');
+
+    const Image2DModeRow = document.createElement('div');
+    Image2DModeRow.className = 'PropertiesRow PropertiesSurfaceRow';
+    Image2DModeRow.hidden = true;
+    const Image2DModeLabel = document.createElement('span');
+    Image2DModeLabel.className = 'PropertiesLabel';
+    Image2DModeLabel.textContent = 'Mode';
+    const Image2DModeValueBox = document.createElement('input');
+    Image2DModeValueBox.className = 'PropertiesValue';
+    Image2DModeValueBox.type = 'text';
+    Image2DModeValueBox.readOnly = true;
+    Image2DModeValueBox.value = 'Decal';
+    Image2DModeValueBox.setAttribute('aria-label', 'Mode');
+
+    const DimensionRow = document.createElement('div');
+    DimensionRow.className = 'PropertiesRow PropertiesSurfaceRow';
+    DimensionRow.hidden = true;
+    const DimensionLabel = document.createElement('span');
+    DimensionLabel.className = 'PropertiesLabel';
+    DimensionLabel.textContent = 'Dimension';
+    const DimensionValueBox = document.createElement('input');
+    DimensionValueBox.className = 'PropertiesValue';
+    DimensionValueBox.type = 'text';
+    DimensionValueBox.readOnly = true;
+    DimensionValueBox.value = '3.0';
+    DimensionValueBox.setAttribute('aria-label', 'Dimension');
+
+    const Image2DTintRow = document.createElement('div');
+    Image2DTintRow.className = 'PropertiesBrickColorRow PropertiesTintRow';
+    Image2DTintRow.hidden = true;
+    const Image2DTintLabel = document.createElement('span');
+    Image2DTintLabel.className = 'PropertiesLabel';
+    Image2DTintLabel.textContent = 'Tint';
+    const Image2DTintPicker = window.BrickColor.Create({
+      Value: null,
+      OnChange(Value) {
+        if (SelectedItems.length === 0 || !SelectedItems.every((Item) => Item.ClassName === 'Image2D')) {
+          return;
+        }
+        const BeforeScene = window.Explorer.SnapshotScene();
+        for (const Item of SelectedItems) {
+          Item.Tint = Value;
+        }
+        window.Explorer.NotifySceneChanged(false);
+        SaveChanges(BeforeScene, 'property:Tint');
+      }
+    });
+    const Image2DTintClearButton = document.createElement('button');
+    Image2DTintClearButton.className = 'PropertiesTargetButton';
+    Image2DTintClearButton.type = 'button';
+    Image2DTintClearButton.textContent = 'X';
+    Image2DTintClearButton.title = 'Clear tint';
+    Image2DTintClearButton.setAttribute('aria-label', 'Clear tint');
+    Image2DTintClearButton.disabled = true;
+    Image2DTintClearButton.addEventListener('click', () => {
+      if (SelectedItems.length === 0 || !SelectedItems.every((Item) => Item.ClassName === 'Image2D')) {
+        return;
+      }
+      const BeforeScene = window.Explorer.SnapshotScene();
+      for (const Item of SelectedItems) {
+        delete Item.Tint;
+      }
+      Image2DTintPicker.SetValue(null);
+      window.Explorer.NotifySceneChanged(false);
+      SaveChanges(BeforeScene, 'property:Tint');
+    });
+    Image2DTintRow.append(Image2DTintLabel, Image2DTintPicker.Element, Image2DTintClearButton);
 
     let SaveRev = 0;
     const SaveStatus = document.createElement('div');
@@ -628,6 +752,9 @@
         Dropdown.Close();
         WalkAnimationDropdown.Close();
         ControllerDropdown.Close();
+        Image2DFaceDropdown.Close();
+        Image2DModeDropdown.Close();
+        DimensionDropdown.Close();
         SurfaceDropdown.Element.querySelector('.PropertyDropdownToggle')?.click();
       });
 
@@ -661,6 +788,9 @@
       }
       Dropdown.Close();
       ControllerDropdown.Close();
+      Image2DFaceDropdown.Close();
+      Image2DModeDropdown.Close();
+      DimensionDropdown.Close();
       WalkAnimationDropdown.Element.querySelector('.PropertyDropdownToggle')?.click();
     });
     WalkAnimationRow.append(WalkAnimationLabel, WalkAnimationValueBox, WalkAnimationDropdown.Element);
@@ -689,23 +819,276 @@
       }
       Dropdown.Close();
       WalkAnimationDropdown.Close();
+      Image2DFaceDropdown.Close();
+      Image2DModeDropdown.Close();
+      DimensionDropdown.Close();
       ControllerDropdown.Element.querySelector('.PropertyDropdownToggle')?.click();
     });
     ControllerRow.append(ControllerLabel, ControllerValueBox, ControllerDropdown.Element);
 
+    const Image2DFaceDropdown = window.Dropdown.Create({
+      Options: SurfaceSides,
+      Value: 'Top',
+      AriaLabel: 'Choose Face',
+      OnChange(Value) {
+        if (SelectedItems.length === 0 || !SelectedItems.every((Item) => Item.ClassName === 'Image2D')) {
+          return;
+        }
+        const BeforeScene = window.Explorer.SnapshotScene();
+        for (const Item of SelectedItems) {
+          Item.Face = Value;
+        }
+        window.Explorer.OverwriteImage2DFace?.(SelectedItems, false);
+        Image2DFaceValueBox.value = Value;
+        window.Explorer.NotifySceneChanged(false);
+        SaveChanges(BeforeScene, 'property:Face');
+      }
+    });
+    Image2DFaceValueBox.addEventListener('click', (Event) => {
+      Event.stopPropagation();
+      for (const OtherDropdown of SurfaceDropdowns.values()) {
+        OtherDropdown.Close();
+      }
+      Dropdown.Close();
+      WalkAnimationDropdown.Close();
+      ControllerDropdown.Close();
+      Image2DModeDropdown.Close();
+      DimensionDropdown.Close();
+      Image2DFaceDropdown.Element.querySelector('.PropertyDropdownToggle')?.click();
+    });
+    Image2DFaceRow.append(Image2DFaceLabel, Image2DFaceValueBox, Image2DFaceDropdown.Element);
+
+    const Image2DModeDropdown = window.Dropdown.Create({
+      Options: ['Decal', 'Texture'],
+      Value: 'Decal',
+      AriaLabel: 'Choose Mode',
+      OnChange(Value) {
+        if (SelectedItems.length === 0 || !SelectedItems.every((Item) => Item.ClassName === 'Image2D')) {
+          return;
+        }
+        const BeforeScene = window.Explorer.SnapshotScene();
+        for (const Item of SelectedItems) {
+          Item.Mode = Value;
+        }
+        Image2DModeValueBox.value = Value;
+        const ShowTiles = Value === 'Texture';
+        for (const TileKey of ['UnitPerTileH', 'UnitPerTileV']) {
+          FieldRows.get(TileKey).hidden = !ShowTiles;
+          Inputs.get(TileKey).disabled = !ShowTiles;
+          if (ShowTiles) {
+            SyncFieldValue(TileKey, SelectedItems);
+          }
+        }
+        window.Explorer.NotifySceneChanged(false);
+        SaveChanges(BeforeScene, 'property:Mode');
+      }
+    });
+    Image2DModeValueBox.addEventListener('click', (Event) => {
+      Event.stopPropagation();
+      for (const OtherDropdown of SurfaceDropdowns.values()) {
+        OtherDropdown.Close();
+      }
+      Dropdown.Close();
+      WalkAnimationDropdown.Close();
+      ControllerDropdown.Close();
+      Image2DFaceDropdown.Close();
+      DimensionDropdown.Close();
+      Image2DModeDropdown.Element.querySelector('.PropertyDropdownToggle')?.click();
+    });
+    Image2DModeRow.append(Image2DModeLabel, Image2DModeValueBox, Image2DModeDropdown.Element);
+
+    const DimensionDropdown = window.Dropdown.Create({
+      Options: ['1.0', '1.5', '2.0', '2.5', '3.0', '3.5', '4.0'],
+      Value: '3.0',
+      AriaLabel: 'Choose Dimension',
+      OnChange(Value) {
+        if (SelectedItems.length === 0 || !SelectedItems.every((Item) => Item.ClassName === 'DCamera')) {
+          return;
+        }
+        const BeforeScene = window.Explorer.SnapshotScene();
+        for (const Item of SelectedItems) {
+          Item.Dimension = Value;
+        }
+        DimensionValueBox.value = Value;
+        window.Explorer.NotifySceneChanged(false);
+        SaveChanges(BeforeScene, 'property:Dimension');
+      }
+    });
+    DimensionValueBox.addEventListener('click', (Event) => {
+      Event.stopPropagation();
+      for (const OtherDropdown of SurfaceDropdowns.values()) {
+        OtherDropdown.Close();
+      }
+      Dropdown.Close();
+      WalkAnimationDropdown.Close();
+      ControllerDropdown.Close();
+      Image2DFaceDropdown.Close();
+      Image2DModeDropdown.Close();
+      DimensionDropdown.Element.querySelector('.PropertyDropdownToggle')?.click();
+    });
+    DimensionRow.append(DimensionLabel, DimensionValueBox, DimensionDropdown.Element);
+
+    let TextureEditSession = 0;
+    Image2DTextureInput.addEventListener('focus', () => {
+      TextureEditSession += 1;
+    });
+    Image2DTextureInput.addEventListener('input', () => {
+      if (SelectedItems.length === 0 || !SelectedItems.every((Item) => Item.ClassName === 'Image2D')) {
+        return;
+      }
+      const BeforeScene = window.Explorer.SnapshotScene();
+      const NextValue = Image2DTextureInput.value;
+      for (const Item of SelectedItems) {
+        Item.Texture = NextValue;
+      }
+      Image2DTextureInput.title = NextValue.startsWith('data:')
+        ? `Embedded image (${NextValue.length} chars)`
+        : NextValue;
+      window.Explorer.NotifySceneChanged(false);
+      SaveChanges(BeforeScene, `property:Texture:${TextureEditSession}`);
+    });
+    Image2DTextureInput.addEventListener('change', () => {
+      if (SelectedItems.length === 0 || !SelectedItems.every((Item) => Item.ClassName === 'Image2D')) {
+        return;
+      }
+      if (!Image2DTextureInput.value.trim()) {
+        return;
+      }
+      const BeforeScene = window.Explorer.SnapshotScene();
+      window.Explorer.OverwriteImage2DFace?.(SelectedItems, false);
+      window.Explorer.NotifySceneChanged(false);
+      SaveChanges(BeforeScene, 'property:TextureCommit');
+    });
+    Image2DFileInput.addEventListener('change', () => {
+      const File = Image2DFileInput.files?.[0];
+      if (!File || SelectedItems.length === 0 || !SelectedItems.every((Item) => Item.ClassName === 'Image2D')) {
+        return;
+      }
+      const Reader = new FileReader();
+      Reader.onload = () => {
+        if (typeof Reader.result !== 'string') {
+          return;
+        }
+        const BeforeScene = window.Explorer.SnapshotScene();
+        for (const Item of SelectedItems) {
+          Item.Texture = Reader.result;
+        }
+        window.Explorer.OverwriteImage2DFace?.(SelectedItems, false);
+        Image2DTextureInput.value = Reader.result;
+        Image2DTextureInput.title = `${File.name} (${Reader.result.length} chars)`;
+        window.Explorer.NotifySceneChanged(false);
+        SaveChanges(BeforeScene, 'property:TextureFile');
+      };
+      Reader.onerror = () => {
+        SaveStatus.dataset.state = 'error';
+        SaveStatus.textContent = 'Unable to read selected image file.';
+      };
+      Reader.readAsDataURL(File);
+    });
+
+    const Sections = [];
+    function CreateSection(Title, Rows) {
+      const Section = document.createElement('div');
+      Section.className = 'PropertiesSection';
+
+      const Header = document.createElement('button');
+      Header.className = 'PropertiesSectionHeader';
+      Header.type = 'button';
+      Header.setAttribute('aria-expanded', 'true');
+      const Arrow = document.createElement('span');
+      Arrow.className = 'PropertiesSectionArrow';
+      Arrow.setAttribute('aria-hidden', 'true');
+      Arrow.textContent = 'v';
+      const Text = document.createElement('span');
+      Text.textContent = Title;
+      Header.append(Arrow, Text);
+
+      const Body = document.createElement('div');
+      Body.className = 'PropertiesSectionBody';
+      Header.addEventListener('click', () => {
+        const Collapsed = Body.hidden;
+        Body.hidden = !Collapsed;
+        Header.setAttribute('aria-expanded', String(Collapsed));
+        Arrow.textContent = Collapsed ? 'v' : '>';
+      });
+
+      const TrackedRows = Rows.filter(Boolean);
+      for (const Row of TrackedRows) {
+        Body.append(Row);
+      }
+      Section.append(Header, Body);
+      Sections.push({ Section, Rows: TrackedRows });
+      return Section;
+    }
+
+    function UpdateSectionVisibility() {
+      for (const Entry of Sections) {
+        Entry.Section.hidden = Entry.Rows.every((Row) => Row.hidden);
+      }
+    }
+
     Panel.append(
-      FormRow,
-      CanSizePlateRow,
-      LockRow,
-      AnchoredRow,
-      CanCollideRow,
-      SurfaceList,
-      CullingRow,
-      ShadowsRow,
-      OutlinesRow,
-      AnimationsRow,
-      WalkAnimationRow,
-      ControllerRow,
+      CreateSection('Data', [
+        FieldRows.get('Name'),
+        FieldRows.get('ClassName'),
+        ParentPicker.Row,
+        FormRow,
+        CanSizePlateRow,
+        ControllerRow
+      ]),
+      CreateSection('Appearance', [
+        BrickColorRow,
+        FieldRows.get('Transparency'),
+        FieldRows.get('Reflectance'),
+        FieldRows.get('Mirror'),
+        Image2DTextureRow,
+        Image2DFaceRow,
+        Image2DModeRow,
+        FieldRows.get('UnitPerTileH'),
+        FieldRows.get('UnitPerTileV'),
+        Image2DTintRow
+      ]),
+      CreateSection('Transform', [
+        FieldRows.get('Position'),
+        FieldRows.get('Size')
+      ]),
+      CreateSection('Behavior', [
+        AnchoredRow,
+        CanCollideRow,
+        LockRow,
+        CullingRow,
+        EnabledRow
+      ]),
+      CreateSection('SurfaceType', [
+        SurfaceList
+      ]),
+      CreateSection('Joints and Forces', [
+        C0PartPicker.Row,
+        FieldRows.get('C0'),
+        C1PartPicker.Row,
+        FieldRows.get('C1'),
+        FieldRows.get('MaxTouchVelocity'),
+        FieldRows.get('Speed'),
+        FieldRows.get('Force')
+      ]),
+      CreateSection('Lighting', [
+        FieldRows.get('Brightness'),
+        FieldRows.get('Ambient'),
+        FieldRows.get('TimeOfDay'),
+        FieldRows.get('GeographicLatitude'),
+        ShadowsRow,
+        OutlinesRow
+      ]),
+      CreateSection('Camera', [
+        DimensionRow
+      ]),
+      CreateSection('Character', [
+        FieldRows.get('WalkSpeed'),
+        FieldRows.get('JumpPower'),
+        FieldRows.get('Gravity'),
+        AnimationsRow,
+        WalkAnimationRow
+      ]),
       SaveStatus
     );
 
@@ -766,6 +1149,25 @@
       }
       window.Explorer.NotifySceneChanged(false);
       SaveChanges(BeforeScene, 'property:CanCollide');
+    });
+
+    EnabledInput.addEventListener('change', () => {
+      if (SelectedItems.length === 0 ||
+        !SelectedItems.every((Item) =>
+          Item.ClassName === 'LinearBodyVelocity' ||
+          Item.ClassName === 'AngularBodyVelocity' ||
+          Item.ClassName === 'DCamera'
+        )) {
+        return;
+      }
+
+      EnabledInput.indeterminate = false;
+      const BeforeScene = window.Explorer.SnapshotScene();
+      for (const Item of SelectedItems) {
+        Item.Enabled = EnabledInput.checked;
+      }
+      window.Explorer.NotifySceneChanged(false);
+      SaveChanges(BeforeScene, 'property:Enabled');
     });
 
     CullingInput.addEventListener('change', () => {
@@ -887,6 +1289,8 @@
           } else if (Field.Type === 'number') {
             if (Number.isFinite(Field.Max)) {
               SaveStatus.textContent = `${Field.Label} must be between ${Field.Min} and ${Field.Max}.`;
+            } else if (Field.Min > 0) {
+              SaveStatus.textContent = `${Field.Label} must be a positive finite number.`;
             } else {
               SaveStatus.textContent = Field.Min === 0
                 ? `${Field.Label} must be a non-negative finite number.`
@@ -929,7 +1333,7 @@
             const Part = window.Explorer.GetItemById(
               Key === 'C0' ? Joint.C0PartId : Joint.C1PartId
             );
-            if (Part && Part.ClassName === 'BasePart' && !Part.Lock && Part.Name !== 'Baseplate') {
+            if (Part && (Part.ClassName === 'BasePart' || Part.ClassName === 'SpawnLocation' || Part.ClassName === 'Seat') && !Part.Lock && Part.Name !== 'Baseplate') {
               Updates.push({ Item: Part, Position: [...Value] });
             }
           }
@@ -992,6 +1396,10 @@
             RawValue = 50;
           } else if (Key === 'Gravity') {
             RawValue = 196.2;
+          } else if (Key === 'UnitPerTileH' || Key === 'UnitPerTileV') {
+            RawValue = 2;
+          } else if (Key === 'Force') {
+            RawValue = [0, 0, 0];
           }
         }
         return RawValue;
@@ -1027,6 +1435,8 @@
         LockRow.hidden = true;
         AnchoredRow.hidden = true;
         CanCollideRow.hidden = true;
+        EnabledRow.hidden = true;
+        EnabledInput.disabled = true;
         SurfaceList.hidden = true;
         CullingRow.hidden = true;
         ShadowsRow.hidden = true;
@@ -1040,6 +1450,27 @@
         ControllerDropdown.SetDisabled(true);
         ControllerDropdown.SetValue('Controller1');
         ControllerValueBox.value = 'Controller1';
+        Image2DTextureRow.hidden = true;
+        Image2DTextureInput.disabled = true;
+        Image2DTextureInput.value = '';
+        Image2DTextureInput.title = '';
+        Image2DFileButton.disabled = true;
+        Image2DFaceRow.hidden = true;
+        Image2DFaceDropdown.SetDisabled(true);
+        Image2DFaceDropdown.SetValue('Top');
+        Image2DFaceValueBox.value = 'Top';
+        Image2DModeRow.hidden = true;
+        Image2DModeDropdown.SetDisabled(true);
+        Image2DModeDropdown.SetValue('Decal');
+        Image2DModeValueBox.value = 'Decal';
+        DimensionRow.hidden = true;
+        DimensionDropdown.SetDisabled(true);
+        DimensionDropdown.SetValue('3.0');
+        DimensionValueBox.value = '3.0';
+        Image2DTintRow.hidden = true;
+        Image2DTintPicker.SetDisabled(true);
+        Image2DTintPicker.SetValue(null);
+        Image2DTintClearButton.disabled = true;
         if (AmbientSwatch) {
           AmbientSwatch.disabled = true;
         }
@@ -1070,7 +1501,7 @@
       const IsSingleLighting = SelectedItems.length === 1 && SelectedItems[0] === Lighting;
       const IsSinglePlayers = SelectedItems.length === 1 && SelectedItems[0] === Players;
       const AllBasePartsOrModels = SelectedItems.every((Item) =>
-        Item.ClassName === 'BasePart' || Item.ClassName === 'Model' || Item.ClassName === 'PlayerModel'
+        Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat' || Item.ClassName === 'Model' || Item.ClassName === 'PlayerModel'
       );
       const AllControllers = SelectedItems.every((Item) => Item.ClassName === 'PlayerCharacterController');
       const TargetParts = AllBasePartsOrModels ? GetTargetParts(SelectedItems) : [];
@@ -1079,6 +1510,13 @@
       const AllMotors = SelectedItems.every((Item) => Item.ClassName === 'RotateM');
       const AllJoints = SelectedItems.every((Item) => IsJointClass(Item.ClassName));
       const AllFlags = SelectedItems.every((Item) => Item.ClassName === 'Flag');
+      const AllBodyVelocity = SelectedItems.every((Item) =>
+        Item.ClassName === 'LinearBodyVelocity' || Item.ClassName === 'AngularBodyVelocity'
+      );
+      const AllDCamera = SelectedItems.every((Item) => Item.ClassName === 'DCamera');
+      const AllImage2D = SelectedItems.every((Item) => Item.ClassName === 'Image2D');
+      const AllImage2DTextureMode = AllImage2D &&
+        SelectedItems.every((Item) => Item.Mode === 'Texture');
       const ShowBrickColor = AllBasePartsOrModels || AllFlags;
       const ColorTargets = AllFlags ? SelectedItems : TargetParts;
 
@@ -1136,6 +1574,10 @@
           Visible = AllControllers || IsSinglePlayers;
         } else if (Key === 'Gravity') {
           Visible = IsSinglePlayers;
+        } else if (Key === 'UnitPerTileH' || Key === 'UnitPerTileV') {
+          Visible = AllImage2DTextureMode;
+        } else if (Key === 'Force') {
+          Visible = AllBodyVelocity;
         }
 
         FieldRows.get(Key).hidden = !Visible;
@@ -1267,15 +1709,75 @@
         ControllerValueBox.value = 'Controller1';
       }
 
+      Image2DTextureRow.hidden = !AllImage2D;
+      Image2DTextureInput.disabled = !AllImage2D;
+      Image2DFileButton.disabled = !AllImage2D;
+      Image2DFaceRow.hidden = !AllImage2D;
+      Image2DFaceDropdown.SetDisabled(!AllImage2D);
+      Image2DModeRow.hidden = !AllImage2D;
+      Image2DModeDropdown.SetDisabled(!AllImage2D);
+      Image2DTintRow.hidden = !AllImage2D;
+      Image2DTintPicker.SetDisabled(!AllImage2D);
+      Image2DTintClearButton.disabled = !AllImage2D;
+      if (AllImage2D) {
+        const SharedTexture = GetSharedValue(SelectedItems, (Item) => Item.Texture || '');
+        Image2DTextureInput.value = SharedTexture.Mixed ? '' : SharedTexture.Value;
+        Image2DTextureInput.title = SharedTexture.Mixed
+          ? 'Multiple values'
+          : (SharedTexture.Value.startsWith('data:')
+            ? `Embedded image (${SharedTexture.Value.length} chars)`
+            : SharedTexture.Value);
+        const SharedFace = GetSharedValue(SelectedItems, (Item) => Item.Face || 'Top');
+        Image2DFaceDropdown.SetValue(SharedFace.Mixed ? null : SharedFace.Value);
+        Image2DFaceValueBox.value = SharedFace.Mixed ? '' : SharedFace.Value;
+        const SharedMode = GetSharedValue(SelectedItems, (Item) => Item.Mode || 'Decal');
+        Image2DModeDropdown.SetValue(SharedMode.Mixed ? null : SharedMode.Value);
+        Image2DModeValueBox.value = SharedMode.Mixed ? '' : SharedMode.Value;
+        const SharedTint = GetSharedValue(SelectedItems, (Item) => Item.Tint ?? null);
+        Image2DTintPicker.SetValue(SharedTint.Mixed ? null : SharedTint.Value);
+      } else {
+        Image2DTextureInput.value = '';
+        Image2DTextureInput.title = '';
+        Image2DFaceDropdown.SetValue('Top');
+        Image2DFaceValueBox.value = 'Top';
+        Image2DModeDropdown.SetValue('Decal');
+        Image2DModeValueBox.value = 'Decal';
+        Image2DTintPicker.SetValue(null);
+      }
+
+      const ShowEnabled = AllBodyVelocity || AllDCamera;
+      EnabledRow.hidden = !ShowEnabled;
+      EnabledInput.disabled = !ShowEnabled;
+      if (ShowEnabled) {
+        const SharedEnabled = GetSharedValue(SelectedItems, (Item) => Item.Enabled !== false);
+        EnabledInput.indeterminate = SharedEnabled.Mixed;
+        EnabledInput.checked = !SharedEnabled.Mixed && Boolean(SharedEnabled.Value);
+      } else {
+        EnabledInput.indeterminate = false;
+        EnabledInput.checked = false;
+      }
+
+      DimensionRow.hidden = !AllDCamera;
+      DimensionDropdown.SetDisabled(!AllDCamera);
+      if (AllDCamera) {
+        const SharedDim = GetSharedValue(SelectedItems, (Item) => String(Item.Dimension || '3.0'));
+        DimensionDropdown.SetValue(SharedDim.Mixed ? null : SharedDim.Value);
+        DimensionValueBox.value = SharedDim.Mixed ? '' : SharedDim.Value;
+      } else {
+        DimensionDropdown.SetValue('3.0');
+        DimensionValueBox.value = '3.0';
+      }
+
       let RemovedOldForm = false;
       for (const Item of TargetParts) {
-        const ItemHasForm = Item.ClassName === 'BasePart' &&
+        const ItemHasForm = (Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat') &&
           Item.Shape !== 'Ball' && Item.Shape !== 'Cylinder';
         if (!ItemHasForm && Object.hasOwn(Item, 'FormFactor')) {
           delete Item.FormFactor;
           RemovedOldForm = true;
         }
       }
+      UpdateSectionVisibility();
       SaveStatus.textContent = '';
       delete SaveStatus.dataset.state;
       if (RemovedOldForm) {

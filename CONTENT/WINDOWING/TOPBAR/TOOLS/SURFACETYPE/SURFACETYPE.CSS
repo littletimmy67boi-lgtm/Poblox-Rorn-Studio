@@ -45,3 +45,24 @@
   shape-rendering: crispEdges;
   pointer-events: none;
 }
+
+.ToolbarSurfaceMaskIcon {
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.ToolbarSurfaceMaskIcon[data-surface-icon="Hinge"] {
+  background-color: #c99608;
+  -webkit-mask-image: url("../../../../TEXTURES/HINGEICO.SVG");
+  mask-image: url("../../../../TEXTURES/HINGEICO.SVG");
+}
+
+.ToolbarSurfaceMaskIcon[data-surface-icon="Motor"] {
+  background-color: #2572db;
+  -webkit-mask-image: url("../../../../TEXTURES/MOTORICO.SVG");
+  mask-image: url("../../../../TEXTURES/MOTORICO.SVG");
+}

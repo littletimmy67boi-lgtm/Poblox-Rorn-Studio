@@ -89,7 +89,7 @@
       return null;
     }
     if (AltKey) {
-      if (Item.ClassName === 'BasePart') {
+      if (Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat') {
         window.Explorer?.ExpandAncestors?.(Item);
       }
       return Item;

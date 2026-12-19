@@ -9,8 +9,8 @@
   overflow-y: hidden;
   border-top: 1px solid #929292;
   background: #ededed;
-  color: #222;
-  font: 12px/1 Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font: 500 12px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
   white-space: nowrap;
 }
 

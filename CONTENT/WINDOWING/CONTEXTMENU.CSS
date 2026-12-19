@@ -1,0 +1,138 @@
+.ContextMenu {
+  position: fixed;
+  z-index: 60;
+  min-width: 178px;
+  box-sizing: border-box;
+  padding: 2px;
+  border: 1px solid #5b5b5b;
+  border-radius: 0;
+  background: #ededed;
+  box-shadow: 2px 2px 0 rgb(0 0 0 / 20%);
+  color: rgb(80, 80, 80);
+  font-family: "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.ContextMenu[hidden] {
+  display: none;
+}
+
+.ContextSubmenu {
+  z-index: 61;
+  min-width: 162px;
+}
+
+.ContextMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: rgb(80, 80, 80);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ContextMenuItem:not(:disabled):hover,
+.ContextMenuItem[data-open="true"]:not(:disabled) {
+  border-color: #4f7ec9;
+  background: #c5dcf5;
+  color: rgb(80, 80, 80);
+}
+
+.ContextMenuItem:focus-visible {
+  outline: 1px solid #555;
+  outline-offset: -1px;
+}
+
+.ContextMenuItem:disabled {
+  color: #9a9a9a;
+  opacity: 0.72;
+}
+
+.ContextMenuIconSlot {
+  display: grid;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  pointer-events: none;
+}
+
+.ContextMenuMaskIcon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  pointer-events: none;
+}
+
+.ContextMenuMaskIcon[data-icon="insert"] {
+  -webkit-mask-image: url("../TEXTURES/PARTICO.SVG");
+  mask-image: url("../TEXTURES/PARTICO.SVG");
+}
+
+.ContextMenuMaskIcon[data-icon="cut"] {
+  -webkit-mask-image: url("../TEXTURES/CUTICO.SVG");
+  mask-image: url("../TEXTURES/CUTICO.SVG");
+}
+
+.ContextMenuMaskIcon[data-icon="copy"] {
+  -webkit-mask-image: url("../TEXTURES/COPYICO.SVG");
+  mask-image: url("../TEXTURES/COPYICO.SVG");
+}
+
+.ContextMenuMaskIcon[data-icon="paste"] {
+  -webkit-mask-image: url("../TEXTURES/PASTEICO.SVG");
+  mask-image: url("../TEXTURES/PASTEICO.SVG");
+}
+
+.ContextMenuMaskIcon[data-icon="duplicate"] {
+  -webkit-mask-image: url("../TEXTURES/DUPEICO.SVG");
+  mask-image: url("../TEXTURES/DUPEICO.SVG");
+}
+
+.ContextMenuSvgIcon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.ContextMenuLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ContextMenuShortcut {
+  flex: 0 0 auto;
+  margin-left: 14px;
+  color: #777;
+  font-size: 11px;
+}
+
+.ContextMenuArrow {
+  flex: 0 0 auto;
+  margin-left: 12px;
+  color: rgb(80, 80, 80);
+  font-size: 11px;
+}
+
+.ContextMenuDivider {
+  height: 1px;
+  margin: 2px 3px;
+  background: #bcbcbc;
+}

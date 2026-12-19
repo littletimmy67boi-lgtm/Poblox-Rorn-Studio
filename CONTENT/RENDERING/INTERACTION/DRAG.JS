@@ -83,9 +83,9 @@
     const SelectedRaw = CurrentSelection.filter((Item) => SceneItems.has(Item));
     const ExpandedParts = window.Explorer.GetDescendantBaseParts
       ? window.Explorer.GetDescendantBaseParts(SelectedRaw)
-      : SelectedRaw.filter((Item) => Item.ClassName === 'BasePart');
+      : SelectedRaw.filter((Item) => Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat');
     const Selection = ExpandedParts.filter((Item) =>
-      SceneItems.has(Item) && Item.ClassName === 'BasePart' && Item.Name !== 'Baseplate' && !Item.Lock
+      SceneItems.has(Item) && (Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat') && Item.Name !== 'Baseplate' && !Item.Lock
     );
     let SeedItems;
     if (State.Alt && !SelectedRaw.includes(State.Item)) {
@@ -101,7 +101,7 @@
         ? window.Explorer.GetDescendantBaseParts(Target)
         : [Target];
       const Movable = TargetParts.filter((Item) =>
-        SceneItems.has(Item) && Item.ClassName === 'BasePart' && Item.Name !== 'Baseplate' && !Item.Lock
+        SceneItems.has(Item) && (Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat') && Item.Name !== 'Baseplate' && !Item.Lock
       );
       SeedItems = Movable.includes(State.Item) ? Movable : [State.Item];
     }
@@ -213,6 +213,28 @@
     return RoundValue(SnappedMin + Half);
   }
 
+  function FindDropSupportTop(Bounds, OtherParts, MaxTopY) {
+    let MaxTop = null;
+    for (const Part of OtherParts) {
+      if (!Part || !Array.isArray(Part.Position) || !Array.isArray(Part.Size)) {
+        continue;
+      }
+      const Half = GetPartHalfExtents(Part);
+      const OverlapX = Math.min(Bounds.Max[0], Part.Position[0] + Half[0]) -
+        Math.max(Bounds.Min[0], Part.Position[0] - Half[0]);
+      const OverlapZ = Math.min(Bounds.Max[2], Part.Position[2] + Half[2]) -
+        Math.max(Bounds.Min[2], Part.Position[2] - Half[2]);
+      if (OverlapX <= 0.005 || OverlapZ <= 0.005) {
+        continue;
+      }
+      const TopY = Part.Position[1] + Half[1];
+      if (TopY <= MaxTopY + 0.05 && (MaxTop === null || TopY > MaxTop)) {
+        MaxTop = TopY;
+      }
+    }
+    return MaxTop;
+  }
+
   function ApplyMovement(State) {
     const SurfaceHit = window.Render.PickSurface?.(
       State.PointerX,
@@ -254,7 +276,7 @@
     const SurfaceItem = SurfaceHit ? SurfaceHit.Item : null;
     const DraggedSet = new Set(State.Items);
     const OtherParts = window.Explorer.GetItems().filter(
-      (Item) => !DraggedSet.has(Item) && Item.ClassName === 'BasePart'
+      (Item) => !DraggedSet.has(Item) && (Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat')
     );
     const HalfExtents = State.OriginalBounds.Size.map((Value) => Value / 2);
     const TargetCenter = RawCenter.map((Value) => RoundValue(Value));
@@ -280,6 +302,20 @@
         CurrentBounds.Center[Axis] = Snapped;
         CurrentBounds.Min[Axis] = Snapped - HalfExtents[Axis];
         CurrentBounds.Max[Axis] = Snapped + HalfExtents[Axis];
+      }
+    }
+    if (!SurfaceHit && Normal[1] > 0.99) {
+      const SupportTop = FindDropSupportTop(
+        CurrentBounds,
+        OtherParts,
+        TargetCenter[1] - HalfExtents[1]
+      );
+      if (SupportTop !== null) {
+        const NextY = RoundValue(SupportTop + HalfExtents[1]);
+        TargetCenter[1] = NextY;
+        CurrentBounds.Center[1] = NextY;
+        CurrentBounds.Min[1] = NextY - HalfExtents[1];
+        CurrentBounds.Max[1] = NextY + HalfExtents[1];
       }
     }
     State.LastTargetCenter = TargetCenter;

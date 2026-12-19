@@ -38,8 +38,9 @@
   padding: 2px 12px 6px;
   border: 1px solid #5b5b5b;
   background: #ededed;
-  color: #111;
-  font-family: Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font-family: "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  font-weight: 500;
 }
 
 .WindowExplorer {
@@ -64,10 +65,11 @@
 
 .WindowTitle {
   overflow: hidden;
-  margin: 9px 4px 0 0;
-  font-size: 20px;
-  font-weight: 700;
+  margin: 10px 4px 0 0;
+  font-size: 15px;
+  font-weight: 500;
   line-height: 19px;
+  color: rgb(80, 80, 80);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -82,8 +84,9 @@
   border: 1px solid #5b5b5b;
   border-radius: 0;
   background: #f0f0f0;
-  color: #b00000;
-  font: 700 28px/1 Arial, sans-serif;
+  color: #a62626;
+  font: 500 20px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  text-shadow: none;
 }
 
 .WindowContent {
@@ -135,8 +138,8 @@
   place-items: center;
   border: 1px solid #929292;
   background: #e5e5e5;
-  color: #333;
-  font: 18px/1 Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font: 13px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .ExplorerFolderName {
@@ -150,9 +153,9 @@
   padding: 1px 8px;
   border: 1px solid #929292;
   background: #e5e5e5;
-  color: #111;
+  color: rgb(80, 80, 80);
   font: inherit;
-  font-size: 18px;
+  font-size: 13px;
   line-height: 1.2;
   text-align: left;
 }
@@ -195,7 +198,7 @@ body.ExplorerReparenting * {
   padding: 1px 8px;
   border: 1px solid #929292;
   background: #e5e5e5;
-  font-size: 18px;
+  font-size: 13px;
   line-height: 1.2;
 }
 
@@ -206,7 +209,6 @@ body.ExplorerReparenting * {
   height: 16px;
   align-items: center;
   justify-content: center;
-  image-rendering: pixelated;
 }
 
 .StudioIcon svg {
@@ -216,12 +218,155 @@ body.ExplorerReparenting * {
   shape-rendering: crispEdges;
 }
 
+.StudioMaskIcon {
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.StudioMaskIcon[data-icon="Game"] {
+  background-color: #3b82d6;
+  -webkit-mask-image: url("../../TEXTURES/GAMEWORKICO.SVG");
+  mask-image: url("../../TEXTURES/GAMEWORKICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="Workspace"] {
+  background-color: #3e9c35;
+  -webkit-mask-image: url("../../TEXTURES/GAMEWORKICO.SVG");
+  mask-image: url("../../TEXTURES/GAMEWORKICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="Lighting"] {
+  background-color: #d99b00;
+  -webkit-mask-image: url("../../TEXTURES/LIGHTINGICO.SVG");
+  mask-image: url("../../TEXTURES/LIGHTINGICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="Block"] {
+  background-color: #4a515c;
+  -webkit-mask-image: url("../../TEXTURES/PARTICO.SVG");
+  mask-image: url("../../TEXTURES/PARTICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="Ball"] {
+  background-color: #4b74a8;
+  -webkit-mask-image: url("../../TEXTURES/BALLICO.SVG");
+  mask-image: url("../../TEXTURES/BALLICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="Cylinder"] {
+  background-color: #47505e;
+  -webkit-mask-image: url("../../TEXTURES/CYLINDERICO.SVG");
+  mask-image: url("../../TEXTURES/CYLINDERICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="Wedge"] {
+  background-color: #47505e;
+  -webkit-mask-image: url("../../TEXTURES/WEDGEICO.SVG");
+  mask-image: url("../../TEXTURES/WEDGEICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="Snap"] {
+  background-color: #2d8f56;
+  -webkit-mask-image: url("../../TEXTURES/SNAPICO.SVG");
+  mask-image: url("../../TEXTURES/SNAPICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="Glue"] {
+  background-color: #c47d0e;
+  -webkit-mask-image: url("../../TEXTURES/GLUEICO.SVG");
+  mask-image: url("../../TEXTURES/GLUEICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="RotateV"] {
+  background-color: #c99608;
+  -webkit-mask-image: url("../../TEXTURES/ROTATEVICO.SVG");
+  mask-image: url("../../TEXTURES/ROTATEVICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="RotateM"] {
+  background-color: #2572db;
+  -webkit-mask-image: url("../../TEXTURES/ROTATEMICO.SVG");
+  mask-image: url("../../TEXTURES/ROTATEMICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="Players"] {
+  background-color: #2563a8;
+  -webkit-mask-image: url("../../TEXTURES/PLAYERSICO.SVG");
+  mask-image: url("../../TEXTURES/PLAYERSICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="PlayerModel"] {
+  background-color: #b87e0b;
+  -webkit-mask-image: url("../../TEXTURES/PLAYERSICO.SVG");
+  mask-image: url("../../TEXTURES/PLAYERSICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="Flag"] {
+  background-color: #d12c2c;
+  -webkit-mask-image: url("../../TEXTURES/FLAGICO.SVG");
+  mask-image: url("../../TEXTURES/FLAGICO.SVG");
+}
+
+.StudioMaskIcon[data-icon="Image2D"] {
+  background-color: #3f78a8;
+  -webkit-mask-image: url("../../TEXTURES/IMAGE2DICO.svg");
+  mask-image: url("../../TEXTURES/IMAGE2DICO.svg");
+}
+
+.StudioMaskIcon[data-icon="Seat"] {
+  background-color: #4a515c;
+  -webkit-mask-image: url("../../TEXTURES/SEATICO.svg");
+  mask-image: url("../../TEXTURES/SEATICO.svg");
+}
+
+.StudioMaskIcon[data-icon="LinearBodyVelocity"] {
+  background-color: #2572db;
+  -webkit-mask-image: url("../../TEXTURES/LINEARBODYVELOCITYICO.svg");
+  mask-image: url("../../TEXTURES/LINEARBODYVELOCITYICO.svg");
+}
+
+.StudioMaskIcon[data-icon="AngularBodyVelocity"] {
+  background-color: #c99608;
+  -webkit-mask-image: url("../../TEXTURES/ANGULARBODYVELOCITYICO.svg");
+  mask-image: url("../../TEXTURES/ANGULARBODYVELOCITYICO.svg");
+}
+
+.StudioMaskIcon[data-icon="DCamera"] {
+  background-color: #2f5d8a;
+  -webkit-mask-image: url("../../TEXTURES/DCAMERAICO.svg");
+  mask-image: url("../../TEXTURES/DCAMERAICO.svg");
+}
+
 .ExplorerLabel {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ExplorerRenameInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 1px 4px;
+  border: 1px solid #4f7ec9;
+  border-radius: 0;
+  background: #ffffff;
+  color: rgb(80, 80, 80);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
 }
 
 .ExplorerTreeGroup > li + li {

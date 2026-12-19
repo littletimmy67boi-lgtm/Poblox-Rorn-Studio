@@ -24,9 +24,16 @@
   let VelY = 0;
   let YawRad = 0;
   let Grounded = false;
+  let GroundBody = null;
+  let SeatedOn = null;
+  let SeatCandidate = null;
+  let SeatTimer = 0;
+  let SeatCooldown = 0;
   let AirPeakY = 0;
   let WalkPhase = 0;
   let SwingBlend = 0;
+  let IdlePhase = 0;
+  let IdleBlend = 0;
   let JumpArmBlend = 0;
   let JumpLegBlend = 0;
   let JumpArmTargetDeg = 138;
@@ -164,7 +171,14 @@
     let TorsoBob = 0;
     let TorsoRollDeg = 0;
 
-    if (AnimationsEnabled) {
+    if (SeatedOn) {
+      LeftLegDeg = 90;
+      RightLegDeg = 90;
+      LeftArmDeg = 0;
+      RightArmDeg = 0;
+      TorsoBob = -0.35;
+      TorsoRollDeg = 0;
+    } else if (AnimationsEnabled) {
       let SwingMaxDeg = 38;
       let ArmSwingFactor = 0.9;
       if (WalkAnimation === 'Animation2') {
@@ -178,12 +192,14 @@
       }
 
       const WalkSwing = Math.sin(WalkPhase) * SwingMaxDeg * SwingBlend;
+      const IdleSwing = Math.sin(IdlePhase) * 3.5 * IdleBlend * (1 - SwingBlend);
+      const CombinedSwing = WalkSwing + IdleSwing;
       const JumpLegDeg = 14 * EasedLegBlend;
       const JumpArmDeg = JumpArmTargetDeg * EasedArmBlend;
-      LeftLegDeg = RoundValue(WalkSwing * (1 - EasedLegBlend) + JumpLegDeg);
-      RightLegDeg = RoundValue(-WalkSwing * (1 - EasedLegBlend) - JumpLegDeg);
-      LeftArmDeg = RoundValue(-WalkSwing * ArmSwingFactor * (1 - EasedArmBlend) + JumpArmDeg);
-      RightArmDeg = RoundValue(WalkSwing * ArmSwingFactor * (1 - EasedArmBlend) + JumpArmDeg);
+      LeftLegDeg = RoundValue(CombinedSwing * (1 - EasedLegBlend) + JumpLegDeg);
+      RightLegDeg = RoundValue(-CombinedSwing * (1 - EasedLegBlend) - JumpLegDeg);
+      LeftArmDeg = RoundValue(-CombinedSwing * ArmSwingFactor * (1 - EasedArmBlend) + JumpArmDeg);
+      RightArmDeg = RoundValue(CombinedSwing * ArmSwingFactor * (1 - EasedArmBlend) + JumpArmDeg);
     }
 
     const TorsoPos = [
@@ -247,25 +263,64 @@
 
     const PlayerName = GetNextPlayerName();
     const PlayerId = window.Explorer.GenerateId(PlayerName);
+    const SceneItems = window.Explorer?.GetItems?.() ?? [];
+    const SpawnLocations = SceneItems.filter((Item) =>
+      Item &&
+      Item.ClassName === 'SpawnLocation' &&
+      Item.ParentId !== 'Players' &&
+      Array.isArray(Item.Position) && Item.Position.length === 3 &&
+      Array.isArray(Item.Size) && Item.Size.length === 3
+    );
+    const ChosenSpawn = SpawnLocations.length > 0
+      ? SpawnLocations[Math.floor(Math.random() * SpawnLocations.length)]
+      : null;
+
     const EditorEye = window.Render?.GetCameraEye?.();
     const EditorYaw = window.Render?.GetCameraYaw?.();
-    const SpawnX = Array.isArray(EditorEye) && Number.isFinite(EditorEye[0])
-      ? RoundValue(EditorEye[0])
-      : 0;
-    const SpawnY = Array.isArray(EditorEye) && Number.isFinite(EditorEye[1])
-      ? RoundValue(EditorEye[1])
-      : 3.8;
-    const SpawnZ = Array.isArray(EditorEye) && Number.isFinite(EditorEye[2])
-      ? RoundValue(EditorEye[2])
-      : 0;
+    let SpawnX;
+    let SpawnY;
+    let SpawnZ;
+    let InitialYawRad;
+
+    if (ChosenSpawn) {
+      const Half = window.PartGeometry?.GetWorldHalfExtents
+        ? window.PartGeometry.GetWorldHalfExtents(ChosenSpawn)
+        : [ChosenSpawn.Size[0] / 2, ChosenSpawn.Size[1] / 2, ChosenSpawn.Size[2] / 2];
+      SpawnX = RoundValue(ChosenSpawn.Position[0]);
+      SpawnY = RoundValue(ChosenSpawn.Position[1] + Half[1] + ColliderHalf[1] + 0.05);
+      SpawnZ = RoundValue(ChosenSpawn.Position[2]);
+      const RotY = Array.isArray(ChosenSpawn.Rotation) && Number.isFinite(ChosenSpawn.Rotation[1])
+        ? ChosenSpawn.Rotation[1] * Math.PI / 180
+        : 0;
+      InitialYawRad = NormalizeAngle(RotY);
+    } else {
+      SpawnX = Array.isArray(EditorEye) && Number.isFinite(EditorEye[0])
+        ? RoundValue(EditorEye[0])
+        : 0;
+      SpawnY = Array.isArray(EditorEye) && Number.isFinite(EditorEye[1])
+        ? RoundValue(EditorEye[1])
+        : 3.8;
+      SpawnZ = Array.isArray(EditorEye) && Number.isFinite(EditorEye[2])
+        ? RoundValue(EditorEye[2])
+        : 0;
+      InitialYawRad = Number.isFinite(EditorYaw) ? NormalizeAngle(EditorYaw) : 0;
+    }
+
     CharPos = [SpawnX, SpawnY, SpawnZ];
     SpawnPos = [...CharPos];
     VelY = 0;
-    YawRad = Number.isFinite(EditorYaw) ? NormalizeAngle(EditorYaw) : 0;
+    YawRad = InitialYawRad;
     Grounded = false;
+    GroundBody = null;
+    SeatedOn = null;
+    SeatCandidate = null;
+    SeatTimer = 0;
+    SeatCooldown = 0;
     AirPeakY = CharPos[1];
     WalkPhase = 0;
     SwingBlend = 0;
+    IdlePhase = 0;
+    IdleBlend = 0;
     JumpArmBlend = 0;
     JumpLegBlend = 0;
     JumpArmTargetDeg = 138;
@@ -318,7 +373,7 @@
     AllSpawnedItems = [PlayerModel, Head, Torso, LeftArm, RightArm, LeftLeg, RightLeg, Controller];
     Active = true;
 
-    window.Explorer.InsertRuntimeItems(AllSpawnedItems, ['Game', 'Players', PlayerId]);
+    window.Explorer.InsertRuntimeItems(AllSpawnedItems, ['Game', 'Players']);
     const Updates = ComputePoseUpdates(false);
     if (Updates.length > 0) {
       window.Explorer.UpdateItemTransforms(Updates, true);
@@ -339,6 +394,11 @@
     HeldKeys.clear();
     VelY = 0;
     Grounded = false;
+    GroundBody = null;
+    SeatedOn = null;
+    SeatCandidate = null;
+    SeatTimer = 0;
+    SeatCooldown = 0;
     AirPeakY = 0;
     window.Sound?.Stop?.('Walk');
     if (WasActive) {
@@ -403,6 +463,58 @@
     const MoveVz = DirZ * WalkSpeed;
     const IsMovingHoriz = DirLen > 1e-4 && WalkSpeed > 0;
     const IsFirstPerson = Boolean(window.Render?.IsFirstPerson?.());
+    if (SeatCooldown > 0) {
+      SeatCooldown = Math.max(0, SeatCooldown - DeltaSeconds);
+    }
+
+    if (SeatedOn) {
+      const Exists = window.Explorer?.GetItemById?.(SeatedOn.Id) === SeatedOn;
+      if (!Exists) {
+        SeatedOn = null;
+        GroundBody = null;
+        Grounded = false;
+      } else if (HeldKeys.has(' ')) {
+        SeatedOn = null;
+        GroundBody = null;
+        Grounded = false;
+        SeatTimer = 0;
+        SeatCooldown = 1.0;
+        VelY = JumpPower;
+        AirPeakY = CharPos[1];
+        window.Sound?.Stop?.('Walk');
+        window.Sound?.Play?.('Jump');
+      } else {
+        const SeatMat = window.PartGeometry?.GetRotationMatrix
+          ? window.PartGeometry.GetRotationMatrix(SeatedOn.Rotation)
+          : IdentityMatrix;
+        const TransformVec = window.PartGeometry?.TransformVector;
+        const TopLocal = [0, SeatedOn.Size[1] * 0.5 + 1.35, 0];
+        const Offset = TransformVec ? TransformVec(SeatMat, TopLocal) : TopLocal;
+        CharPos[0] = SeatedOn.Position[0] + Offset[0];
+        CharPos[1] = SeatedOn.Position[1] + Offset[1];
+        CharPos[2] = SeatedOn.Position[2] + Offset[2];
+        if (!IsFirstPerson) {
+          YawRad = NormalizeAngle(Math.atan2(SeatMat[2], SeatMat[8]));
+        } else {
+          YawRad = NormalizeAngle(CamYaw);
+        }
+        VelY = 0;
+        Grounded = true;
+        SwingBlend = 0;
+        WalkPhase = 0;
+        IdleBlend = 0;
+        IdlePhase = 0;
+        JumpArmBlend = 0;
+        JumpLegBlend = 0;
+        window.Sound?.Stop?.('Walk');
+        const Updates = ComputePoseUpdates(false);
+        if (Updates.length > 0 && HasPoseChanged(Updates) && window.Explorer?.UpdateItemTransforms) {
+          window.Explorer.UpdateItemTransforms(Updates, true);
+        }
+        window.Render?.SyncCharacterCamera?.();
+        return;
+      }
+    }
 
     if (IsFirstPerson) {
       YawRad = NormalizeAngle(CamYaw);
@@ -415,6 +527,9 @@
     if (Grounded && HeldKeys.has(' ')) {
       VelY = JumpPower;
       Grounded = false;
+      GroundBody = null;
+      SeatCandidate = null;
+      SeatTimer = 0;
       AirPeakY = CharPos[1];
       window.Sound?.Play?.('Jump');
     }
@@ -431,6 +546,7 @@
     const StepCount = 6;
     const SubDt = DeltaSeconds / StepCount;
     let GroundedThisFrame = false;
+    let NextGroundBody = null;
 
     for (let StepIndex = 0; StepIndex < StepCount; StepIndex += 1) {
       VelY -= GravityAccel * SubDt;
@@ -464,6 +580,7 @@
                 if (!BlockedHead) {
                   VelY = Math.max(0, VelY);
                   GroundedThisFrame = true;
+                  NextGroundBody = Body;
                   continue;
                 }
                 CharPos[1] = PrevY;
@@ -477,6 +594,7 @@
 
             if (Normal[1] >= 0.55) {
               GroundedThisFrame = true;
+              NextGroundBody = Body;
               if (VelY < 0) {
                 VelY = 0;
               }
@@ -497,12 +615,34 @@
     }
 
     Grounded = GroundedThisFrame;
+    GroundBody = GroundedThisFrame ? NextGroundBody : null;
+
+    if (Grounded && GroundBody?.Item?.ClassName === 'Seat' && SeatCooldown <= 0) {
+      if (SeatCandidate === GroundBody.Item) {
+        SeatTimer += DeltaSeconds;
+      } else {
+        SeatCandidate = GroundBody.Item;
+        SeatTimer = DeltaSeconds;
+      }
+      if (SeatTimer >= 1.0) {
+        SeatedOn = SeatCandidate;
+        SeatTimer = 0;
+        VelY = 0;
+      }
+    } else {
+      SeatCandidate = null;
+      SeatTimer = 0;
+    }
 
     let VoidReset = false;
     if (CharPos[1] < -150) {
       CharPos = [...SpawnPos];
       VelY = 0;
       Grounded = false;
+      GroundBody = null;
+      SeatedOn = null;
+      SeatCandidate = null;
+      SeatTimer = 0;
       AirPeakY = CharPos[1];
       VoidReset = true;
     }
@@ -522,11 +662,24 @@
       window.Sound?.PlayLoop?.('Walk');
       WalkPhase += WalkSpeed * 0.5 * DeltaSeconds;
       SwingBlend = Math.min(1, SwingBlend + DeltaSeconds * 12);
+      IdleBlend = Math.max(0, IdleBlend - DeltaSeconds * 10);
+      if (IdleBlend <= 0.01) {
+        IdlePhase = 0;
+      }
     } else {
       window.Sound?.Stop?.('Walk');
       SwingBlend = Math.max(0, SwingBlend - DeltaSeconds * 12);
       if (SwingBlend <= 0.01) {
         WalkPhase = 0;
+      }
+      if (Grounded) {
+        IdlePhase += 1.6 * DeltaSeconds;
+        IdleBlend = Math.min(1, IdleBlend + DeltaSeconds * 6);
+      } else {
+        IdleBlend = Math.max(0, IdleBlend - DeltaSeconds * 10);
+        if (IdleBlend <= 0.01) {
+          IdlePhase = 0;
+        }
       }
     }
 
@@ -550,6 +703,56 @@
       window.Explorer.UpdateItemTransforms(Updates, true);
     }
     window.Render?.SyncCharacterCamera?.();
+  }
+
+  function ApplyCarrierDeltas(CarrierDeltas) {
+    if (!Active || !Rig || !CarrierDeltas || CarrierDeltas.size === 0) {
+      return;
+    }
+    let Moved = false;
+    if (SeatedOn) {
+      const SeatMat = window.PartGeometry?.GetRotationMatrix
+        ? window.PartGeometry.GetRotationMatrix(SeatedOn.Rotation)
+        : IdentityMatrix;
+      const TransformVec = window.PartGeometry?.TransformVector;
+      const TopLocal = [0, SeatedOn.Size[1] * 0.5 + 1.35, 0];
+      const Offset = TransformVec ? TransformVec(SeatMat, TopLocal) : TopLocal;
+      CharPos[0] = SeatedOn.Position[0] + Offset[0];
+      CharPos[1] = SeatedOn.Position[1] + Offset[1];
+      CharPos[2] = SeatedOn.Position[2] + Offset[2];
+      if (!window.Render?.IsFirstPerson?.()) {
+        YawRad = NormalizeAngle(Math.atan2(SeatMat[2], SeatMat[8]));
+      }
+      Moved = true;
+    } else if (Grounded && GroundBody) {
+      const Delta = CarrierDeltas.get(GroundBody);
+      if (Delta) {
+        const Rx = CharPos[0] - Delta.StartPosition[0];
+        const Ry = CharPos[1] - Delta.StartPosition[1];
+        const Rz = CharPos[2] - Delta.StartPosition[2];
+        if (Delta.RotChanged) {
+          const M = Delta.DeltaMatrix;
+          CharPos[0] = Delta.EndPosition[0] + M[0] * Rx + M[1] * Ry + M[2] * Rz;
+          CharPos[1] = Delta.EndPosition[1] + M[3] * Rx + M[4] * Ry + M[5] * Rz;
+          CharPos[2] = Delta.EndPosition[2] + M[6] * Rx + M[7] * Ry + M[8] * Rz;
+          if (!window.Render?.IsFirstPerson?.()) {
+            YawRad = NormalizeAngle(YawRad + Math.atan2(M[2], M[8]));
+          }
+        } else {
+          CharPos[0] += Delta.DeltaPos[0];
+          CharPos[1] += Delta.DeltaPos[1];
+          CharPos[2] += Delta.DeltaPos[2];
+        }
+        Moved = true;
+      }
+    }
+    if (Moved) {
+      const Updates = ComputePoseUpdates(false);
+      if (Updates.length > 0 && HasPoseChanged(Updates) && window.Explorer?.UpdateItemTransforms) {
+        window.Explorer.UpdateItemTransforms(Updates, true);
+      }
+      window.Render?.SyncCharacterCamera?.();
+    }
   }
 
   function SetKey(Key, Down) {
@@ -608,6 +811,7 @@
     SetKey,
     ClearInput,
     Step,
+    ApplyCarrierDeltas,
     SpawnCharacter,
     DespawnCharacter,
     SyncFromPlayers

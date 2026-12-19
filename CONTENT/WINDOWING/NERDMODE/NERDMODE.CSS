@@ -20,7 +20,7 @@
   grid-template-columns: auto 1fr;
   gap: 3px 4px;
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .NerdModeLabel,
@@ -33,17 +33,17 @@
   padding: 2px 6px;
   border: 1px solid #929292;
   background: #cecece;
-  color: #111;
+  color: rgb(80, 80, 80);
 }
 
 .NerdModeLabel {
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .NerdModeValue {
   justify-content: flex-end;
-  font-family: monospace;
-  font-weight: 400;
+  font-family: "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;

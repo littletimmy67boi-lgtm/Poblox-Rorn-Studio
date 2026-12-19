@@ -427,7 +427,7 @@
       for (const Flag of Flags) {
         const Controller = ControllerKeyBindings[Flag.Controller] ? Flag.Controller : 'Controller1';
         const RootPart = ItemsById.get(Flag.ParentId);
-        if (!RootPart || RootPart.ClassName !== 'BasePart') {
+        if (!RootPart || (RootPart.ClassName !== 'BasePart' && RootPart.ClassName !== 'SpawnLocation' && RootPart.ClassName !== 'Seat')) {
           continue;
         }
         const RootBody = BodiesByItem.get(RootPart);

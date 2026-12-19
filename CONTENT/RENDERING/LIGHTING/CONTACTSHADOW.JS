@@ -200,11 +200,7 @@
           : [Item.Size[0] / 2, Item.Size[1] / 2, Item.Size[2] / 2];
         const Foot = GetOrientedXZFootprint(Item, Mat);
         const CanCast = Transparency < 0.6;
-        // Avoid casting/receiving contact shadow quads on huge baseplate/floor parts (> 40 studs)
-        // where sliding a large part across a wide surface flickers contact shadow quads.
-        const MaxFootSpan = Math.max(Foot.AabbX * 2, Foot.AabbZ * 2);
-        const IsHugeFloor = MaxFootSpan > 40 && Half[1] < 4;
-        const CanReceive = !IsHugeFloor && Item.Shape !== 'Wedge' && Item.Shape !== 'Ball' &&
+        const CanReceive = Item.Shape !== 'Wedge' && Item.Shape !== 'Ball' &&
           Transparency < 1 && (!Mat || Math.abs(Mat[4]) >= 0.99);
         const IsRoundCaster = Item.Shape === 'Ball' ||
           (Item.Shape === 'Cylinder' && (!Mat || Math.abs(Mat[4]) > 0.99))

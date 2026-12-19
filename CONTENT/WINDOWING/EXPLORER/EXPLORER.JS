@@ -15,6 +15,8 @@
   let IdCounter = 0;
   let CurrentPlaceRelPath = 'YOURDEFAULTPLACE/MyDefaultPlace.pbxl';
   let CurrentPlaceName = 'MyDefaultPlace.pbxl';
+  const CurrentPlaceFormatVersion = 2;
+  let PendingOpenRequestId = 0;
   const ExpandedNodes = new Set(['Game', 'Workspace']);
   const GameRoot = {
     Id: 'Game',
@@ -110,6 +112,9 @@
 
   const ValidWalkAnimations = new Set(['Animation1', 'Animation2', 'Animation3']);
   const ValidFlagControllers = new Set(['Controller1', 'Controller2', 'Controller3', 'Controller4']);
+  const ValidImage2DModes = new Set(['Decal', 'Texture']);
+  const ValidImage2DFaces = new Set(['Top', 'Bottom', 'Left', 'Right', 'Front', 'Back']);
+  const ValidDCameraDimensions = new Set(['1.0', '1.5', '2.0', '2.5', '3.0', '3.5', '4.0']);
 
   function GetDefaultPlayers() {
     return {
@@ -235,7 +240,7 @@
     const ById = new Map(Items.map((Item) => [Item.Id, Item]));
     for (const Item of Items) {
       if (typeof Item.ParentId !== 'string' || !Item.ParentId ||
-        (Item.ParentId !== 'Workspace' && Item.ParentId !== 'Players' && !ById.has(Item.ParentId)) ||
+        (Item.ParentId !== 'Workspace' && Item.ParentId !== 'Players' && Item.ParentId !== 'Lighting' && !ById.has(Item.ParentId)) ||
         Item.ParentId === Item.Id) {
         Item.ParentId = 'Workspace';
       }
@@ -244,7 +249,7 @@
     for (const Item of Items) {
       const Seen = new Set([Item.Id]);
       let CursorId = Item.ParentId;
-      while (CursorId && CursorId !== 'Workspace' && CursorId !== 'Players') {
+      while (CursorId && CursorId !== 'Workspace' && CursorId !== 'Players' && CursorId !== 'Lighting') {
         if (Seen.has(CursorId)) {
           Item.ParentId = 'Workspace';
           break;
@@ -253,6 +258,10 @@
         CursorId = ById.get(CursorId)?.ParentId || 'Workspace';
       }
     }
+  }
+
+  function IsBasePart(Item) {
+    return Boolean(Item && (Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat'));
   }
 
   function IsJointItem(Item) {
@@ -266,6 +275,167 @@
     );
   }
 
+  function DetectOutdatedPlace(RawScene) {
+    if (!RawScene || typeof RawScene !== 'object' || Array.isArray(RawScene)) {
+      throw new TypeError('The place Scene.json must be an object');
+    }
+    if (RawScene.Items !== undefined && !Array.isArray(RawScene.Items)) {
+      throw new TypeError('The place Scene.json must contain an Items array');
+    }
+
+    const Items = Array.isArray(RawScene.Items) ? RawScene.Items : [];
+    const PartCount = Items.filter((Item) => IsBasePart(Item)).length;
+    const OldVersion = Number.isFinite(RawScene.FormatVersion) ? RawScene.FormatVersion : null;
+
+    const WorkspaceValidObj = RawScene.Workspace &&
+      typeof RawScene.Workspace === 'object' &&
+      !Array.isArray(RawScene.Workspace);
+    const WorkspaceKeys = WorkspaceValidObj ? Object.keys(RawScene.Workspace) : [];
+    const HasOnlyDefaultWorkspaceKeys = WorkspaceKeys.every((Key) =>
+      Key === 'Id' || Key === 'Name' || Key === 'ClassName' || Key === 'Culling'
+    );
+    const IsEmptyPlaceholder = OldVersion === null &&
+      Items.length === 0 &&
+      RawScene.Lighting === undefined &&
+      RawScene.Players === undefined &&
+      HasOnlyDefaultWorkspaceKeys;
+
+    if (IsEmptyPlaceholder) {
+      return {
+        NeedsUpdate: false,
+        Reasons: [],
+        PartCount: 0,
+        ItemCount: 0,
+        OldVersion: null
+      };
+    }
+
+    const Reasons = new Set();
+    if (OldVersion === null) {
+      Reasons.add(`Uses legacy place format (updating to v${CurrentPlaceFormatVersion})`);
+    } else if (OldVersion < CurrentPlaceFormatVersion) {
+      Reasons.add(`Place format v${OldVersion} is older than current v${CurrentPlaceFormatVersion}`);
+    }
+
+    if (!WorkspaceValidObj || typeof RawScene.Workspace.Culling !== 'boolean') {
+      Reasons.add('Missing or incomplete Workspace settings');
+    } else if ('RealisticDestruction' in RawScene.Workspace) {
+      Reasons.add('Remove deprecated Workspace.RealisticDestruction setting');
+    }
+
+    const Lighting = RawScene.Lighting;
+    if (!Lighting || typeof Lighting !== 'object' || Array.isArray(Lighting)) {
+      Reasons.add('Add missing Lighting settings');
+    } else if (
+      !Number.isFinite(Lighting.Brightness) || Lighting.Brightness < 0 ||
+      !Array.isArray(Lighting.Ambient) || Lighting.Ambient.length !== 3 ||
+      Lighting.Ambient.some((Val) => !Number.isFinite(Val) || Val < 0 || Val > 255) ||
+      typeof Lighting.Shadows !== 'boolean' ||
+      typeof Lighting.Outlines !== 'boolean' ||
+      !window.Lighting?.ParseTimeOfDay?.(Lighting.TimeOfDay) ||
+      !Number.isFinite(Lighting.GeographicLatitude) ||
+      Lighting.GeographicLatitude < -90 || Lighting.GeographicLatitude > 90
+    ) {
+      Reasons.add('Update missing or invalid Lighting settings');
+    }
+
+    const Players = RawScene.Players;
+    if (!Players || typeof Players !== 'object' || Array.isArray(Players)) {
+      Reasons.add('Add missing Players settings');
+    } else if (
+      !Number.isFinite(Players.WalkSpeed) || Players.WalkSpeed < 0 ||
+      !Number.isFinite(Players.JumpPower) || Players.JumpPower < 0 ||
+      typeof Players.AnimationsEnabled !== 'boolean' ||
+      !ValidWalkAnimations.has(Players.WalkAnimation) ||
+      !Number.isFinite(Players.Gravity) || Players.Gravity < 0
+    ) {
+      Reasons.add('Update missing or invalid Players settings');
+    }
+
+    const ValidSides = new Set(window.PartGeometry?.SurfaceSides ?? ['Top', 'Bottom', 'Left', 'Right', 'Front', 'Back']);
+    const ValidTypes = new Set(window.PartGeometry?.SurfaceTypes ?? ['Smooth', 'Studs', 'Inlets', 'SuperGlue', 'Hinge', 'Motor']);
+    const IsValidVec3 = (Val) => Array.isArray(Val) && Val.length === 3 && Val.every((N) => Number.isFinite(N));
+
+    for (const Item of Items) {
+      if (!Item || typeof Item !== 'object') {
+        Reasons.add('Repair invalid item entries');
+        continue;
+      }
+      if (typeof Item.Name !== 'string' || typeof Item.Id !== 'string' || !Item.Id) {
+        Reasons.add('Fill missing item identifiers or names');
+      }
+      if (Item.ClassName === 'RotateM' && !Number.isFinite(Item.Speed)) {
+        Reasons.add('Add default Speed to RotateM joints');
+      }
+      if (Item.ClassName === 'Glue' && Item.MaxTouchVelocity === undefined &&
+        Number.isFinite(Item.MaxForceVelocity) && Item.MaxForceVelocity >= 0) {
+        Reasons.add('Rename Glue MaxForceVelocity to MaxTouchVelocity');
+      }
+      if (Item.ClassName === 'Flag' &&
+        (!ValidFlagControllers.has(Item.Controller) ||
+          Item.BrickColor === undefined || !window.BrickColor?.Has?.(Item.BrickColor))) {
+        Reasons.add('Update Flag defaults');
+      }
+      if (Item.ClassName === 'Image2D' && (
+        !ValidImage2DFaces.has(Item.Face) ||
+        !ValidImage2DModes.has(Item.Mode) ||
+        typeof Item.Texture !== 'string' ||
+        !Number.isFinite(Item.UnitPerTileH) || Item.UnitPerTileH <= 0 ||
+        !Number.isFinite(Item.UnitPerTileV) || Item.UnitPerTileV <= 0 ||
+        (Item.Tint !== undefined && Item.Tint !== null && !window.BrickColor?.Has?.(Item.Tint))
+      )) {
+        Reasons.add('Update Image2D properties');
+      }
+      if ((Item.ClassName === 'LinearBodyVelocity' || Item.ClassName === 'AngularBodyVelocity') &&
+        (!IsValidVec3(Item.Force) || typeof Item.Enabled !== 'boolean')) {
+        Reasons.add('Update BodyVelocity defaults');
+      }
+      if (Item.ClassName === 'DCamera' &&
+        (typeof Item.Enabled !== 'boolean' || !ValidDCameraDimensions.has(String(Item.Dimension)))) {
+        Reasons.add('Update DCamera defaults');
+      }
+      if (Item.BrickColor !== undefined && !window.BrickColor?.Has?.(Item.BrickColor)) {
+        Reasons.add('Repair legacy BrickColor names');
+      }
+      if (Item.SurfaceType !== undefined) {
+        if (!Item.SurfaceType || typeof Item.SurfaceType !== 'object' || Array.isArray(Item.SurfaceType)) {
+          Reasons.add('Repair SurfaceType definitions');
+        } else {
+          for (const [Side, Type] of Object.entries(Item.SurfaceType)) {
+            if (!ValidSides.has(Side) || !ValidTypes.has(Type)) {
+              Reasons.add('Repair legacy SurfaceType values');
+              break;
+            }
+          }
+        }
+      }
+      if (
+        (Item.CanSizePlate !== undefined && typeof Item.CanSizePlate !== 'boolean') ||
+        (Item.Lock !== undefined && typeof Item.Lock !== 'boolean') ||
+        (Item.Anchored !== undefined && typeof Item.Anchored !== 'boolean') ||
+        (Item.CanCollide !== undefined && typeof Item.CanCollide !== 'boolean') ||
+        (Item.Transparency !== undefined && !Number.isFinite(Item.Transparency)) ||
+        (Item.Reflectance !== undefined && !Number.isFinite(Item.Reflectance)) ||
+        (Item.Mirror !== undefined && !Number.isFinite(Item.Mirror)) ||
+        (Item.MaxTouchVelocity !== undefined && (!Number.isFinite(Item.MaxTouchVelocity) || Item.MaxTouchVelocity < 0)) ||
+        (Item.Speed !== undefined && !Number.isFinite(Item.Speed)) ||
+        (Item.Rotation !== undefined && !IsValidVec3(Item.Rotation)) ||
+        (Item.C0 !== undefined && !IsValidVec3(Item.C0)) ||
+        (Item.C1 !== undefined && !IsValidVec3(Item.C1))
+      ) {
+        Reasons.add('Repair invalid item property types');
+      }
+    }
+
+    return {
+      NeedsUpdate: Reasons.size > 0,
+      Reasons: [...Reasons],
+      PartCount,
+      ItemCount: Items.length,
+      OldVersion
+    };
+  }
+
   function MigrateScene(LoadedScene) {
     if (!LoadedScene || typeof LoadedScene !== 'object' || Array.isArray(LoadedScene)) {
       throw new TypeError('The place Scene.json must be an object');
@@ -276,6 +446,8 @@
     if (!Array.isArray(LoadedScene.Items)) {
       throw new TypeError('The place Scene.json must contain an Items array');
     }
+
+    LoadedScene.FormatVersion = CurrentPlaceFormatVersion;
 
     const WorkspaceDefaults = {
       Id: 'Workspace',
@@ -345,9 +517,16 @@
       }
     }
 
+    const ValidSides = new Set(window.PartGeometry?.SurfaceSides ?? ['Top', 'Bottom', 'Left', 'Right', 'Front', 'Back']);
+    const ValidTypes = new Set(window.PartGeometry?.SurfaceTypes ?? ['Smooth', 'Studs', 'Inlets', 'SuperGlue', 'Hinge', 'Motor']);
+    const IsValidVec3 = (Val) => Array.isArray(Val) && Val.length === 3 && Val.every((N) => Number.isFinite(N));
+
     for (const Item of LoadedScene.Items) {
       if (!Item || typeof Item !== 'object') {
         continue;
+      }
+      if (typeof Item.Name !== 'string' || !Item.Name) {
+        Item.Name = typeof Item.ClassName === 'string' && Item.ClassName ? Item.ClassName : 'Part';
       }
       if (Item.ClassName === 'RotateM' && !Number.isFinite(Item.Speed)) {
         Item.Speed = 5;
@@ -364,6 +543,99 @@
           Item.BrickColor = window.BrickColor?.Has?.('Cherry')
             ? 'Cherry'
             : (window.BrickColor?.Default ?? 'Industrial Gray');
+        }
+      }
+      if (Item.ClassName === 'Image2D') {
+        if (!ValidImage2DFaces.has(Item.Face)) {
+          Item.Face = 'Top';
+        }
+        if (!ValidImage2DModes.has(Item.Mode)) {
+          Item.Mode = 'Decal';
+        }
+        if (typeof Item.Texture !== 'string') {
+          Item.Texture = '';
+        }
+        if (!Number.isFinite(Item.UnitPerTileH) || Item.UnitPerTileH <= 0) {
+          Item.UnitPerTileH = 2;
+        }
+        if (!Number.isFinite(Item.UnitPerTileV) || Item.UnitPerTileV <= 0) {
+          Item.UnitPerTileV = 2;
+        }
+        if (Item.Tint !== undefined && Item.Tint !== null && !window.BrickColor?.Has?.(Item.Tint)) {
+          delete Item.Tint;
+        }
+      }
+      if (Item.ClassName === 'LinearBodyVelocity' || Item.ClassName === 'AngularBodyVelocity') {
+        if (!IsValidVec3(Item.Force)) {
+          Item.Force = [0, 0, 0];
+        }
+        if (typeof Item.Enabled !== 'boolean') {
+          Item.Enabled = true;
+        }
+      }
+      if (Item.ClassName === 'DCamera') {
+        if (typeof Item.Enabled !== 'boolean') {
+          Item.Enabled = true;
+        }
+        if (!ValidDCameraDimensions.has(String(Item.Dimension))) {
+          Item.Dimension = '3.0';
+        } else {
+          Item.Dimension = String(Item.Dimension);
+        }
+      }
+      if (Item.BrickColor !== undefined && !window.BrickColor?.Has?.(Item.BrickColor)) {
+        Item.BrickColor = window.BrickColor?.Default ?? 'Industrial Gray';
+      }
+      if (Item.CanSizePlate !== undefined && typeof Item.CanSizePlate !== 'boolean') {
+        Item.CanSizePlate = true;
+      }
+      if (Item.Lock !== undefined && typeof Item.Lock !== 'boolean') {
+        Item.Lock = false;
+      }
+      if (Item.Anchored !== undefined && typeof Item.Anchored !== 'boolean') {
+        Item.Anchored = false;
+      }
+      if (Item.CanCollide !== undefined && typeof Item.CanCollide !== 'boolean') {
+        Item.CanCollide = true;
+      }
+      for (const NumericProp of ['Transparency', 'Reflectance', 'Mirror']) {
+        if (Item[NumericProp] !== undefined && !Number.isFinite(Item[NumericProp])) {
+          Item[NumericProp] = 0;
+        }
+      }
+      if (Item.MaxTouchVelocity !== undefined &&
+        (!Number.isFinite(Item.MaxTouchVelocity) || Item.MaxTouchVelocity < 0)) {
+        Item.MaxTouchVelocity = 0;
+      }
+      if (Item.Speed !== undefined && !Number.isFinite(Item.Speed)) {
+        Item.Speed = 5;
+      }
+      if (Item.SurfaceType !== undefined) {
+        if (!Item.SurfaceType || typeof Item.SurfaceType !== 'object' || Array.isArray(Item.SurfaceType)) {
+          Item.SurfaceType = {
+            Top: 'Smooth',
+            Bottom: 'Smooth',
+            Left: 'Smooth',
+            Right: 'Smooth',
+            Front: 'Smooth',
+            Back: 'Smooth'
+          };
+        } else {
+          for (const [Side, Type] of Object.entries(Item.SurfaceType)) {
+            if (!ValidSides.has(Side)) {
+              delete Item.SurfaceType[Side];
+            } else if (!ValidTypes.has(Type)) {
+              Item.SurfaceType[Side] = 'Smooth';
+            }
+          }
+        }
+      }
+      if (Item.Rotation !== undefined && !IsValidVec3(Item.Rotation)) {
+        Item.Rotation = [0, 0, 0];
+      }
+      for (const VecProp of ['C0', 'C1']) {
+        if (Item[VecProp] !== undefined && !IsValidVec3(Item[VecProp])) {
+          Item[VecProp] = [0, 0, 0];
         }
       }
     }
@@ -386,6 +658,43 @@
           Item.BrickColor = window.BrickColor?.Has?.('Cherry')
             ? 'Cherry'
             : (window.BrickColor?.Default ?? 'Industrial Gray');
+        }
+      }
+      if (Item.ClassName === 'Image2D') {
+        if (Item.Face !== undefined && !ValidImage2DFaces.has(Item.Face)) {
+          Item.Face = 'Top';
+        }
+        if (Item.Mode !== undefined && !ValidImage2DModes.has(Item.Mode)) {
+          Item.Mode = 'Decal';
+        }
+        if (Item.Texture !== undefined && typeof Item.Texture !== 'string') {
+          throw new TypeError(`Image2D "${Item.Name}" has an invalid Texture value`);
+        }
+        if (Item.UnitPerTileH !== undefined && (!Number.isFinite(Item.UnitPerTileH) || Item.UnitPerTileH <= 0)) {
+          throw new TypeError(`Image2D "${Item.Name}" has an invalid UnitPerTileH value`);
+        }
+        if (Item.UnitPerTileV !== undefined && (!Number.isFinite(Item.UnitPerTileV) || Item.UnitPerTileV <= 0)) {
+          throw new TypeError(`Image2D "${Item.Name}" has an invalid UnitPerTileV value`);
+        }
+        if (Item.Tint !== undefined && Item.Tint !== null && !window.BrickColor.Has(Item.Tint)) {
+          delete Item.Tint;
+        }
+      }
+      if (Item.ClassName === 'LinearBodyVelocity' || Item.ClassName === 'AngularBodyVelocity') {
+        if (Item.Force !== undefined &&
+          (!Array.isArray(Item.Force) || Item.Force.length !== 3 || !Item.Force.every((V) => Number.isFinite(V)))) {
+          throw new TypeError(`${Item.ClassName} "${Item.Name}" has an invalid Force value`);
+        }
+        if (Item.Enabled !== undefined && typeof Item.Enabled !== 'boolean') {
+          throw new TypeError(`${Item.ClassName} "${Item.Name}" has an invalid Enabled value`);
+        }
+      }
+      if (Item.ClassName === 'DCamera') {
+        if (Item.Enabled !== undefined && typeof Item.Enabled !== 'boolean') {
+          Item.Enabled = true;
+        }
+        if (Item.Dimension !== undefined && !ValidDCameraDimensions.has(String(Item.Dimension))) {
+          Item.Dimension = '3.0';
         }
       }
       if (Item.BrickColor !== undefined && !window.BrickColor.Has(Item.BrickColor)) {
@@ -476,9 +785,6 @@
     if (PossibleAncestor === GetGame()) {
       return Item !== GetGame();
     }
-    if (PossibleAncestor === GetLighting()) {
-      return false;
-    }
     if (Item === GetGame() || Item === GetWorkspace() || Item === GetLighting() || Item === GetPlayers()) {
       return false;
     }
@@ -486,10 +792,12 @@
       ? 'Workspace'
       : PossibleAncestor === GetPlayers()
         ? 'Players'
-        : PossibleAncestor.Id;
+        : PossibleAncestor === GetLighting()
+          ? 'Lighting'
+          : PossibleAncestor.Id;
     let Current = Item;
     const Seen = new Set();
-    while (Current && Current !== GetWorkspace() && Current !== GetPlayers()) {
+    while (Current && Current !== GetWorkspace() && Current !== GetPlayers() && Current !== GetLighting()) {
       if (Seen.has(Current)) {
         break;
       }
@@ -514,7 +822,10 @@
     if (Item === Game || Item === Workspace || Item === Lighting || Item === Players || Item === TargetParent) {
       return false;
     }
-    if (TargetParent === Game || TargetParent === Lighting) {
+    if (TargetParent === Game) {
+      return false;
+    }
+    if (TargetParent === Lighting && Item.ClassName !== 'DCamera') {
       return false;
     }
     return !IsDescendant(TargetParent, Item);
@@ -857,9 +1168,7 @@
     const NodeId = Item.Id;
     const Children = IsGame
       ? [Workspace, Players, Lighting]
-      : IsLighting
-        ? []
-        : (ChildrenMap.get(NodeId) ?? []);
+      : (ChildrenMap.get(NodeId) ?? []);
     const HasChildren = Children.length > 0;
 
     if (!HasChildren && !IsGame && !IsWorkspace) {
@@ -974,10 +1283,12 @@
     }
 
     const BeforeScene = CloneScene();
+    const PreviousItems = [...Scene.Items];
     const PreviousParents = Movable.map((Item) => Item.ParentId);
     for (const Item of Movable) {
       Item.ParentId = NextParentId;
     }
+    const ReplacedImages = OverwriteImage2DFace(Movable.filter((Item) => Item.ClassName === 'Image2D'), false);
     ExpandAncestors(Movable, false);
     RenderRows();
     RevealSelectionInExplorer(window.Select?.GetSelected?.() ?? []);
@@ -986,6 +1297,7 @@
       try {
         await SaveScene();
       } catch (Err) {
+        Scene.Items = PreviousItems;
         Movable.forEach((Item, Index) => {
           Item.ParentId = PreviousParents[Index];
         });
@@ -995,11 +1307,54 @@
 
       window.Undo?.Record(BeforeScene);
     }
-    if (Movable.some((Item) => Item.ClassName === 'Flag')) {
+    if (ReplacedImages.length > 0 || Movable.some((Item) => Item.ClassName === 'Flag' || Item.ClassName === 'Image2D')) {
       NotifySceneChanged(false);
     }
     document.dispatchEvent(new CustomEvent('SceneHierarchyChanged', { detail: { Items: Movable } }));
     return true;
+  }
+
+  function OverwriteImage2DFace(SourceImages, ShouldRender = true) {
+    if (!Scene || !Array.isArray(SourceImages) || SourceImages.length === 0) {
+      return [];
+    }
+    const KeepSet = new Set();
+    const Slots = new Set();
+    for (let Index = SourceImages.length - 1; Index >= 0; Index -= 1) {
+      const Img = SourceImages[Index];
+      if (!Img || Img.ClassName !== 'Image2D' || !Img.ParentId) {
+        continue;
+      }
+      const Face = ValidImage2DFaces.has(Img.Face) ? Img.Face : 'Top';
+      const SlotKey = `${Img.ParentId}::${Face}`;
+      if (!Slots.has(SlotKey)) {
+        Slots.add(SlotKey);
+        KeepSet.add(Img);
+      }
+    }
+    if (Slots.size === 0) {
+      return [];
+    }
+    const Removed = Scene.Items.filter((Item) => {
+      if (!Item || Item.ClassName !== 'Image2D' || KeepSet.has(Item) || !Item.ParentId) {
+        return false;
+      }
+      const Face = ValidImage2DFaces.has(Item.Face) ? Item.Face : 'Top';
+      return Slots.has(`${Item.ParentId}::${Face}`);
+    });
+    if (Removed.length === 0) {
+      return [];
+    }
+    const RemoveSet = new Set(Removed);
+    Scene.Items = Scene.Items.filter((Item) => !RemoveSet.has(Item));
+    const Selected = window.Select?.GetSelected?.() ?? [];
+    if (Selected.some((Item) => RemoveSet.has(Item))) {
+      window.Select.Set(Selected.filter((Item) => !RemoveSet.has(Item)));
+    }
+    if (ShouldRender) {
+      RenderRows();
+    }
+    return Removed;
   }
 
   function SetItemParent(Item, TargetParent) {
@@ -1047,12 +1402,40 @@
       return;
     }
     if (Target instanceof Element && Target.closest(
-      '.SceneCanvas, .ToolbarTools, .StatsBar, .ExplorerFolder, .PropertiesPanel, .BrickColorMenu, .PropertyDropdownMenu'
+      '.SceneCanvas, .ToolbarTools, .StatsBar, .ExplorerFolder, .PropertiesPanel, .BrickColorMenu, .PropertyDropdownMenu, .ContextMenu'
     )) {
       return;
     }
 
     window.Select.Clear();
+  }
+
+  function HandleContextMenu(Event) {
+    if (!PlaceOpen || !Scene || !Rows) {
+      return;
+    }
+    const Target = Event.target;
+    if (Target instanceof Element && Target.closest('.ExplorerRenameInput')) {
+      return;
+    }
+    Event.preventDefault();
+    if (window.Select?.IsPickingTarget?.()) {
+      return;
+    }
+
+    const RowEl = Target instanceof Element
+      ? Target.closest('.ExplorerItem, .ExplorerFolderSelect')
+      : null;
+    const ClickedItem = RowEl && Rows.contains(RowEl) ? RowEl.SceneItem : null;
+    if (ClickedItem) {
+      if (!window.Select.GetSelected().includes(ClickedItem)) {
+        window.Select.Set([ClickedItem]);
+      }
+    } else {
+      window.Select.Clear();
+    }
+
+    window.ContextMenu?.OpenExplorer?.(Event.clientX, Event.clientY, ClickedItem);
   }
 
   function HandlePointerDown(Event) {
@@ -1192,7 +1575,7 @@
     if (!Scene || !window.PartGeometry?.FindTouchingSurfacePairs || !Array.isArray(SourceParts)) {
       return [];
     }
-    const SourceSet = new Set(SourceParts.filter((Item) => Item?.ClassName === 'BasePart'));
+    const SourceSet = new Set(SourceParts.filter((Item) => IsBasePart(Item)));
     if (SourceSet.size === 0) {
       return [];
     }
@@ -1209,15 +1592,15 @@
       const C0Part = GetItemById(Item.C0PartId);
       const C1Part = GetItemById(Item.C1PartId);
       if (Item.Manual) {
-        if ((Item.C0PartId && (!C0Part || C0Part.ClassName !== 'BasePart')) ||
-          (Item.C1PartId && (!C1Part || C1Part.ClassName !== 'BasePart')) ||
+        if ((Item.C0PartId && (!C0Part || !IsBasePart(C0Part))) ||
+          (Item.C1PartId && (!C1Part || !IsBasePart(C1Part))) ||
           (C0Part && C1Part && C0Part === C1Part)) {
           RemovedJoints.add(Item);
         }
         continue;
       }
       if (!C0Part || !C1Part || C0Part === C1Part ||
-        C0Part.ClassName !== 'BasePart' || C1Part.ClassName !== 'BasePart') {
+        !IsBasePart(C0Part) || !IsBasePart(C1Part)) {
         RemovedJoints.add(Item);
         continue;
       }
@@ -1235,7 +1618,7 @@
       }
     }
 
-    const BaseParts = Scene.Items.filter((Item) => Item.ClassName === 'BasePart');
+    const BaseParts = Scene.Items.filter((Item) => IsBasePart(Item));
     const Created = [];
 
     for (const PartA of SourceSet) {
@@ -1358,23 +1741,59 @@
   }
 
   async function OpenPlace(RelativePath = CurrentPlaceRelPath, Name = null) {
+    const RequestId = ++PendingOpenRequestId;
     const NextPath = typeof RelativePath === 'string' && RelativePath.trim()
       ? RelativePath.trim()
       : CurrentPlaceRelPath;
     const NextName = Name || NextPath.split('/').pop() || NextPath;
     const HadOpenPlace = PlaceOpen && Boolean(Scene);
 
-    PlaceOpen = true;
     try {
-      const LoadedScene = MigrateScene(await LoadPlace(NextPath));
+      const RawScene = await LoadPlace(NextPath);
       await window.BrickColor.Ready;
-      if (!PlaceOpen) {
-        return;
+      if (RequestId !== PendingOpenRequestId) {
+        return { Opened: false, Stale: true };
       }
 
+      const UpdateReport = DetectOutdatedPlace(RawScene);
+      let Updated = false;
+      if (UpdateReport.NeedsUpdate && typeof window.Toolbar?.ConfirmPlaceUpdate === 'function') {
+        const ShouldUpdate = await window.Toolbar.ConfirmPlaceUpdate({
+          Name: NextName,
+          RelativePath: NextPath,
+          Report: UpdateReport
+        });
+        if (RequestId !== PendingOpenRequestId) {
+          return { Opened: false, Stale: true };
+        }
+        if (!ShouldUpdate) {
+          PlaceOpen = false;
+          Scene = null;
+          document.dispatchEvent(new CustomEvent('PlaceClosed', {
+            detail: { Name: NextName, RelativePath: NextPath, Ignored: true }
+          }));
+          return { Opened: false, Ignored: true };
+        }
+        Updated = true;
+      }
+
+      const LoadedScene = MigrateScene(CloneScene(RawScene));
+      LoadedScene.Items = LoadedScene.Items.filter((Item) => Item && typeof Item === 'object');
       ValidateSceneItems(LoadedScene.Items);
       ValidateLighting(LoadedScene.Lighting);
       ValidatePlayers(LoadedScene.Players);
+
+      if (Updated) {
+        const SceneJson = `${JSON.stringify(LoadedScene, null, 2)}\n`;
+        const PendingSave = SaveQueue.catch(() => {}).then(() => WriteScene(SceneJson, LoadedScene, NextPath));
+        SaveQueue = PendingSave;
+        await PendingSave;
+        if (RequestId !== PendingOpenRequestId) {
+          return { Opened: false, Stale: true };
+        }
+      }
+
+      PlaceOpen = true;
       Scene = LoadedScene;
       CurrentPlaceRelPath = NextPath;
       CurrentPlaceName = NextName;
@@ -1395,6 +1814,7 @@
         Rows.setAttribute('role', 'tree');
         Rows.setAttribute('aria-multiselectable', 'true');
         Rows.setAttribute('aria-label', 'Workspace hierarchy');
+        Rows.addEventListener('contextmenu', HandleContextMenu);
       }
 
       if (WinRef && (!Rows.parentElement || !Rows.isConnected)) {
@@ -1419,8 +1839,9 @@
       NotifySceneChanged();
       window.Select.Clear();
       document.dispatchEvent(new CustomEvent('PlaceLoaded', {
-        detail: { Name: CurrentPlaceName, RelativePath: CurrentPlaceRelPath }
+        detail: { Name: CurrentPlaceName, RelativePath: CurrentPlaceRelPath, Updated }
       }));
+      return { Opened: true, Updated };
     } catch (Err) {
       if (!HadOpenPlace) {
         PlaceOpen = false;
@@ -1456,18 +1877,27 @@
     }
   }
 
-  async function AddItem(Shape) {
+  function ResolveInsertParentId(PreferredParentId, FallbackParentId = 'Workspace') {
+    if (typeof PreferredParentId === 'string' && PreferredParentId) {
+      if (PreferredParentId === 'Workspace' || PreferredParentId === 'Players' || GetItemById(PreferredParentId)) {
+        return PreferredParentId;
+      }
+    }
+    return FallbackParentId;
+  }
+
+  async function AddItem(Shape, Options = {}) {
     if (!PlaceOpen || !Scene || !Rows) {
       throw new Error('Scene data has not loaded');
     }
 
     const SelectedParts = (window.Select?.GetSelected?.() ?? []).filter((Selected) =>
-      Scene.Items.includes(Selected) && Selected.ClassName === 'BasePart'
+      Scene.Items.includes(Selected) && IsBasePart(Selected)
     );
 
     if (Shape === 'Flag') {
       const TargetPart = SelectedParts[0] || null;
-      const ParentId = TargetPart ? TargetPart.Id : 'Workspace';
+      const ParentId = ResolveInsertParentId(Options?.ParentId, TargetPart ? TargetPart.Id : 'Workspace');
       const DefaultColor = window.BrickColor?.Has?.('Cherry')
         ? 'Cherry'
         : (window.BrickColor?.Default ?? 'Industrial Gray');
@@ -1503,10 +1933,125 @@
       return Item;
     }
 
+    if (Shape === 'Image2D') {
+      const TargetPart = SelectedParts[0] || null;
+      const ParentId = ResolveInsertParentId(Options?.ParentId, TargetPart ? TargetPart.Id : 'Workspace');
+      const Face = ValidImage2DFaces.has(Options?.Face) ? Options.Face : 'Top';
+      const Mode = ValidImage2DModes.has(Options?.Mode) ? Options.Mode : 'Decal';
+      const Item = {
+        Id: GenerateId('Image2D'),
+        ParentId,
+        Name: 'Image2D',
+        ClassName: 'Image2D',
+        Face,
+        Mode,
+        Texture: typeof Options?.Texture === 'string' ? Options.Texture : '',
+        UnitPerTileH: Number.isFinite(Options?.UnitPerTileH) && Options.UnitPerTileH > 0 ? Options.UnitPerTileH : 2,
+        UnitPerTileV: Number.isFinite(Options?.UnitPerTileV) && Options.UnitPerTileV > 0 ? Options.UnitPerTileV : 2
+      };
+      if (Options?.Tint && window.BrickColor?.Has?.(Options.Tint)) {
+        Item.Tint = Options.Tint;
+      }
+      const BeforeScene = CloneScene();
+      const PreviousItems = [...Scene.Items];
+      Scene.Items.push(Item);
+      OverwriteImage2DFace([Item], false);
+      if (ParentId !== 'Workspace') {
+        ExpandedNodes.add(ParentId);
+      }
+      RenderRows();
+
+      if (!window.Toolbar?.IsPlaying?.()) {
+        try {
+          await SaveScene();
+        } catch (Err) {
+          Scene.Items = PreviousItems;
+          RenderRows();
+          throw Err;
+        }
+        window.Undo?.Record(BeforeScene);
+      }
+
+      NotifySceneChanged(false);
+      window.Select.Set([Item]);
+      return Item;
+    }
+
+    if (Shape === 'LinearBodyVelocity' || Shape === 'AngularBodyVelocity') {
+      const ParentId = ResolveInsertParentId(Options?.ParentId, SelectedParts[0] ? SelectedParts[0].Id : 'Workspace');
+      const Item = {
+        Id: GenerateId(Shape),
+        ParentId,
+        Name: Shape,
+        ClassName: Shape,
+        Force: [0, 0, 0],
+        Enabled: true
+      };
+      const BeforeScene = CloneScene();
+      const PreviousLength = Scene.Items.length;
+      Scene.Items.push(Item);
+      if (ParentId !== 'Workspace') {
+        ExpandedNodes.add(ParentId);
+      }
+      RenderRows();
+
+      if (!window.Toolbar?.IsPlaying?.()) {
+        try {
+          await SaveScene();
+        } catch (Err) {
+          Scene.Items.length = PreviousLength;
+          RenderRows();
+          throw Err;
+        }
+        window.Undo?.Record(BeforeScene);
+      }
+
+      NotifySceneChanged(false);
+      window.Select.Set([Item]);
+      return Item;
+    }
+
+    if (Shape === 'DCamera') {
+      const ParentId = ResolveInsertParentId(Options?.ParentId, 'Lighting');
+      const Dimension = ValidDCameraDimensions.has(String(Options?.Dimension))
+        ? String(Options.Dimension)
+        : '3.0';
+      const Item = {
+        Id: GenerateId('DCamera'),
+        ParentId,
+        Name: 'DCamera',
+        ClassName: 'DCamera',
+        Enabled: true,
+        Dimension
+      };
+      const BeforeScene = CloneScene();
+      const PreviousLength = Scene.Items.length;
+      Scene.Items.push(Item);
+      if (ParentId !== 'Workspace') {
+        ExpandedNodes.add(ParentId);
+      }
+      RenderRows();
+
+      if (!window.Toolbar?.IsPlaying?.()) {
+        try {
+          await SaveScene();
+        } catch (Err) {
+          Scene.Items.length = PreviousLength;
+          RenderRows();
+          throw Err;
+        }
+        window.Undo?.Record(BeforeScene);
+      }
+
+      NotifySceneChanged(false);
+      window.Select.Set([Item]);
+      return Item;
+    }
+
     if (Shape === 'RotateV' || Shape === 'RotateM' || Shape === 'Glue' || Shape === 'Snap') {
       const C0Part = SelectedParts[0] || null;
       const C1Part = SelectedParts[1] || null;
-      const ParentId = C0Part ? C0Part.Id : 'Workspace';
+      const ParentId = ResolveInsertParentId(Options?.ParentId, C0Part ? C0Part.Id : 'Workspace');
       const Item = {
         Id: GenerateId(Shape),
         Name: Shape,
@@ -1551,23 +2096,30 @@
       Block: [4, 1.2, 2],
       Ball: [2, 2, 2],
       Cylinder: [2, 2, 2],
-      Wedge: [4, 1.2, 2]
+      Wedge: [4, 1.2, 2],
+      SpawnLocation: [6, 1.2, 6],
+      Seat: [4, 1.2, 2]
     };
     const Size = Sizes[Shape];
     if (!Size) {
       throw new Error(`Unknown part shape: ${Shape}`);
     }
 
+    const IsSpawn = Shape === 'SpawnLocation';
+    const IsSeat = Shape === 'Seat';
+    const PartShape = IsSpawn || IsSeat ? 'Block' : Shape;
+    const ClassName = IsSpawn ? 'SpawnLocation' : (IsSeat ? 'Seat' : 'BasePart');
     const Name = Shape;
+    const ParentId = ResolveInsertParentId(Options?.ParentId, 'Workspace');
 
     let Position;
     if (window.Render?.GetSpawnPosition) {
-      Position = window.Render.GetSpawnPosition(Size, Scene.Items);
+      Position = window.Render.GetSpawnPosition(Size, Scene.Items, Options?.Pointer || null);
     } else {
       const HalfX = Size[0] / 2;
       const HalfZ = Size[2] / 2;
       const LocalTop = Scene.Items.reduce((MaxTop, Existing) => {
-        if (Existing.ClassName !== 'BasePart' || !Array.isArray(Existing.Position) || !Array.isArray(Existing.Size)) {
+        if (!IsBasePart(Existing) || !Array.isArray(Existing.Position) || !Array.isArray(Existing.Size)) {
           return MaxTop;
         }
         const Half = window.PartGeometry
@@ -1586,39 +2138,61 @@
       Position = [0, Number((LocalTop + Size[1] / 2).toFixed(4)), 0];
     }
 
+    const SurfaceType = window.PartGeometry
+      ? window.PartGeometry.GetDefaultSurfaceTypes(PartShape)
+      : {
+        Top: PartShape === 'Block' ? 'Studs' : 'Smooth',
+        Bottom: PartShape === 'Block' || PartShape === 'Wedge' ? 'Inlets' : 'Smooth',
+        Left: 'Smooth',
+        Right: 'Smooth',
+        Front: 'Smooth',
+        Back: 'Smooth'
+      };
+    if (IsSpawn || IsSeat) {
+      SurfaceType.Top = 'Smooth';
+    }
+
     const Item = {
-      Id: GenerateId(),
-      ParentId: 'Workspace',
+      Id: GenerateId(IsSpawn ? 'SpawnLocation' : (IsSeat ? 'Seat' : 'Item')),
+      ParentId,
       Name,
-      ClassName: 'BasePart',
-      Shape,
+      ClassName,
+      Shape: PartShape,
       Position,
       Size,
       BrickColor: window.BrickColor.Default,
       CanSizePlate: false,
       Lock: false,
-      Anchored: false,
+      Anchored: IsSpawn,
       CanCollide: true,
       Transparency: 0,
       Reflectance: 0,
       Mirror: 0,
-      SurfaceType: window.PartGeometry
-        ? window.PartGeometry.GetDefaultSurfaceTypes(Shape)
-        : {
-          Top: Shape === 'Block' ? 'Studs' : 'Smooth',
-          Bottom: Shape === 'Block' || Shape === 'Wedge' ? 'Inlets' : 'Smooth',
-          Left: 'Smooth',
-          Right: 'Smooth',
-          Front: 'Smooth',
-          Back: 'Smooth'
-        }
+      SurfaceType
     };
-    if (Shape !== 'Ball' && Shape !== 'Cylinder') {
+    if (PartShape !== 'Ball' && PartShape !== 'Cylinder') {
       Item.FormFactor = 'Brick';
     }
     const BeforeScene = CloneScene();
     const PreviousLength = Scene.Items.length;
     Scene.Items.push(Item);
+    if (IsSpawn) {
+      const UsedIds = new Set(['Game', 'Workspace', 'Lighting', 'Players', ...Scene.Items.map((Entry) => Entry.Id)]);
+      Scene.Items.push({
+        Id: GenerateId('Image2D', UsedIds),
+        ParentId: Item.Id,
+        Name: 'Image2D',
+        ClassName: 'Image2D',
+        Face: 'Top',
+        Mode: 'Decal',
+        Texture: 'CONTENT/TEXTURES/SPAWN.svg',
+        UnitPerTileH: 2,
+        UnitPerTileV: 2
+      });
+    }
+    if (ParentId !== 'Workspace') {
+      ExpandedNodes.add(ParentId);
+    }
     ApplyJointsForParts([Item]);
     RenderRows();
 
@@ -1730,7 +2304,7 @@
       if (!Current) {
         continue;
       }
-      if (Current.ClassName === 'BasePart') {
+      if (IsBasePart(Current)) {
         if (!SeenParts.has(Current)) {
           SeenParts.add(Current);
           Result.push(Current);
@@ -1832,7 +2406,7 @@
       return [];
     }
     return window.Select.GetSelected().filter((Item) =>
-      Scene.Items.includes(Item) && Item.ClassName === 'BasePart'
+      Scene.Items.includes(Item) && IsBasePart(Item)
     );
   }
 
@@ -1919,7 +2493,7 @@
     return Model;
   }
 
-  async function InsertClonedParts(SourceItems) {
+  async function InsertClonedParts(SourceItems, TargetParentId = null) {
     if (!PlaceOpen || !Scene || !Rows) {
       throw new Error('Scene data has not loaded');
     }
@@ -1927,11 +2501,16 @@
       return [];
     }
 
+    const ValidTargetParent = typeof TargetParentId === 'string' && TargetParentId &&
+      (TargetParentId === 'Workspace' || TargetParentId === 'Players' || Boolean(GetItemById(TargetParentId)))
+      ? TargetParentId
+      : null;
+
     const BeforeScene = CloneScene();
     const PreviousLength = Scene.Items.length;
     const ClonedItems = CloneScene(SourceItems);
     const IdMap = new Map();
-    const UsedIds = new Set(['Workspace', ...Scene.Items.map((Item) => Item.Id)]);
+    const UsedIds = new Set(['Workspace', 'Players', ...Scene.Items.map((Item) => Item.Id)]);
     for (const Clone of ClonedItems) {
       const OldId = Clone.Id;
       const NewId = GenerateId(null, UsedIds);
@@ -1943,6 +2522,8 @@
     for (const Clone of ClonedItems) {
       if (IdMap.has(Clone.ParentId)) {
         Clone.ParentId = IdMap.get(Clone.ParentId);
+      } else if (ValidTargetParent) {
+        Clone.ParentId = ValidTargetParent;
       } else if (Clone.ParentId !== 'Workspace' && !UsedIds.has(Clone.ParentId)) {
         Clone.ParentId = 'Workspace';
       }
@@ -1961,6 +2542,9 @@
 
     ClonePending = true;
     Scene.Items.push(...ClonedItems);
+    if (ValidTargetParent && ValidTargetParent !== 'Workspace') {
+      ExpandedNodes.add(ValidTargetParent);
+    }
     ApplyJointsForParts(ClonedItems);
     RenderRows();
 
@@ -1989,6 +2573,21 @@
     return ClonedItems;
   }
 
+  function CanCopySelected() {
+    return GetSelectedCopyable().length > 0;
+  }
+
+  function CanDeleteSelected() {
+    if (!PlaceOpen || !Scene || !Rows || DeletePending) {
+      return false;
+    }
+    return window.Select.GetSelected().some((Item) => Scene.Items.includes(Item));
+  }
+
+  function HasClipboard() {
+    return Clipboard.length > 0;
+  }
+
   function CopySelected() {
     const Selected = GetSelectedCopyable();
     if (Selected.length === 0) {
@@ -1998,11 +2597,21 @@
     return true;
   }
 
-  async function PasteClipboard() {
+  async function CutSelected() {
+    if (!PlaceOpen || !Scene || !Rows || DeletePending) {
+      return false;
+    }
+    if (!CopySelected()) {
+      return false;
+    }
+    return DeleteSelected();
+  }
+
+  async function PasteClipboard(TargetParentId = null) {
     if (Clipboard.length === 0) {
       return [];
     }
-    return InsertClonedParts(Clipboard);
+    return InsertClonedParts(Clipboard, TargetParentId);
   }
 
   async function DuplicateSelected() {
@@ -2011,6 +2620,111 @@
       return [];
     }
     return InsertClonedParts(Selected);
+  }
+
+  function CanRenameItem(Item) {
+    if (!PlaceOpen || !Scene || !Rows || !Item) {
+      return false;
+    }
+    if (Item === GetGame() || Item === GetWorkspace() || Item === GetLighting() || Item === GetPlayers()) {
+      return false;
+    }
+    return Scene.Items.includes(Item);
+  }
+
+  function StartRename(Item) {
+    if (!CanRenameItem(Item)) {
+      return false;
+    }
+    RevealSelectionInExplorer([Item]);
+    let RowEl = null;
+    for (const El of Rows.querySelectorAll('[data-explorer-id]')) {
+      if (El.SceneItem === Item &&
+        (El.classList.contains('ExplorerItem') || El.classList.contains('ExplorerFolderName'))) {
+        RowEl = El;
+        break;
+      }
+    }
+    if (!RowEl) {
+      return false;
+    }
+    const LabelSpan = RowEl.querySelector('.ExplorerLabel');
+    if (!LabelSpan) {
+      return false;
+    }
+
+    const Input = document.createElement('input');
+    Input.className = 'ExplorerRenameInput';
+    Input.type = 'text';
+    Input.value = Item.Name;
+    Input.autocomplete = 'off';
+    Input.spellcheck = false;
+    Input.setAttribute('aria-label', `Rename ${Item.Name}`);
+    LabelSpan.replaceWith(Input);
+
+    let Finished = false;
+    const StopPointer = (Event) => Event.stopPropagation();
+    Input.addEventListener('pointerdown', StopPointer);
+    Input.addEventListener('click', StopPointer);
+
+    const Commit = async () => {
+      if (Finished) {
+        return;
+      }
+      Finished = true;
+      const NextName = Input.value;
+      if (!NextName.trim() || NextName === Item.Name) {
+        RenderRows();
+        return;
+      }
+      const PreviousName = Item.Name;
+      const BeforeScene = CloneScene();
+      Item.Name = NextName;
+      RenderRows();
+      document.dispatchEvent(new CustomEvent('SceneSelectionChange', {
+        detail: { Items: window.Select.GetSelected() }
+      }));
+
+      if (!window.Toolbar?.IsPlaying?.()) {
+        try {
+          await SaveScene();
+          window.Undo?.Record(BeforeScene);
+        } catch (Err) {
+          Item.Name = PreviousName;
+          RenderRows();
+          document.dispatchEvent(new CustomEvent('SceneSelectionChange', {
+            detail: { Items: window.Select.GetSelected() }
+          }));
+          console.error('Unable to rename scene item.', Err);
+        }
+      }
+    };
+
+    const Cancel = () => {
+      if (Finished) {
+        return;
+      }
+      Finished = true;
+      RenderRows();
+    };
+
+    Input.addEventListener('keydown', (Event) => {
+      Event.stopPropagation();
+      if (Event.key === 'Enter') {
+        Event.preventDefault();
+        Commit();
+      } else if (Event.key === 'Escape') {
+        Event.preventDefault();
+        Cancel();
+      }
+    });
+    Input.addEventListener('blur', () => {
+      Commit();
+    });
+
+    Input.focus();
+    Input.select();
+    return true;
   }
 
   function UpdateItemPositions(Updates, UpdateShadows = false) {
@@ -2184,6 +2898,7 @@
     PlaceOpen = false;
     Scene = null;
     Clipboard = [];
+    window.ContextMenu?.Close?.();
     NotifySceneChanged();
     if (Rows) {
       Rows.replaceChildren();
@@ -2284,15 +2999,23 @@
     CanReparent,
     SetItemParent,
     SetItemsParent,
+    OverwriteImage2DFace,
     ApplyJointsForParts,
     SyncJointOffsets,
     RemoveJoints,
     AddItem,
     GroupSelected,
     DeleteSelected,
+    CutSelected,
     CopySelected,
     PasteClipboard,
     DuplicateSelected,
+    StartRename,
+    CanCopySelected,
+    CanDeleteSelected,
+    CanRenameItem,
+    HasClipboard,
+    IsBasePart,
     UpdateItemPositions,
     CommitItemPositions,
     UpdateItemTransforms,

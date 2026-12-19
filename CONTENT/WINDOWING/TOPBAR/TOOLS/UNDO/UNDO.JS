@@ -91,48 +91,11 @@
   }
 
   function CreateIcon(Direction) {
-    const SvgNs = 'http://www.w3.org/2000/svg';
-    const Svg = document.createElementNS(SvgNs, 'svg');
-    Svg.setAttribute('viewBox', '0 0 16 16');
-    Svg.setAttribute('shape-rendering', 'crispEdges');
-    Svg.setAttribute('aria-hidden', 'true');
-    Svg.setAttribute('focusable', 'false');
-
-    const Rects = Direction === 'undo'
-      ? [
-          [2, 6, 9, 2],
-          [3, 5, 2, 1],
-          [3, 8, 2, 1],
-          [4, 4, 2, 1],
-          [4, 9, 2, 1],
-          [5, 3, 1, 1],
-          [5, 10, 1, 1],
-          [11, 7, 2, 5],
-          [9, 12, 3, 2],
-          [6, 12, 3, 2]
-        ]
-      : [
-          [5, 6, 9, 2],
-          [11, 5, 2, 1],
-          [11, 8, 2, 1],
-          [10, 4, 2, 1],
-          [10, 9, 2, 1],
-          [10, 3, 1, 1],
-          [10, 10, 1, 1],
-          [3, 7, 2, 5],
-          [4, 12, 3, 2],
-          [7, 12, 3, 2]
-        ];
-    for (const [X, Y, W, H] of Rects) {
-      const Rect = document.createElementNS(SvgNs, 'rect');
-      Rect.setAttribute('x', String(X));
-      Rect.setAttribute('y', String(Y));
-      Rect.setAttribute('width', String(W));
-      Rect.setAttribute('height', String(H));
-      Rect.setAttribute('fill', 'currentColor');
-      Svg.append(Rect);
-    }
-    return Svg;
+    const Icon = document.createElement('span');
+    Icon.className = 'UndoIcon';
+    Icon.dataset.icon = Direction;
+    Icon.setAttribute('aria-hidden', 'true');
+    return Icon;
   }
 
   function HandleKeyDown(Event) {

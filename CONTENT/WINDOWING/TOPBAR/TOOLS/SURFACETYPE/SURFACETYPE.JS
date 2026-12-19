@@ -42,42 +42,12 @@
     return Svg;
   }
 
-  function CreateHingeIcon() {
-    const Svg = document.createElementNS(SvgNs, 'svg');
-    Svg.classList.add('ToolbarSurfaceIcon');
-    Svg.setAttribute('viewBox', '0 0 16 16');
-    Svg.setAttribute('shape-rendering', 'crispEdges');
-    Svg.setAttribute('aria-hidden', 'true');
-    Svg.setAttribute('focusable', 'false');
-
-    Svg.append(
-      CreatePixelRect(1, 3, 5, 10, '#4a4a4a'),
-      CreatePixelRect(2, 4, 3, 8, '#989898'),
-      CreatePixelRect(6, 5, 8, 6, '#8c6d07'),
-      CreatePixelRect(6, 6, 9, 4, '#8c6d07'),
-      CreatePixelRect(6, 6, 8, 4, '#f9d11f'),
-      CreatePixelRect(6, 6, 8, 1, '#fff08a')
-    );
-    return Svg;
-  }
-
-  function CreateMotorIcon() {
-    const Svg = document.createElementNS(SvgNs, 'svg');
-    Svg.classList.add('ToolbarSurfaceIcon');
-    Svg.setAttribute('viewBox', '0 0 16 16');
-    Svg.setAttribute('shape-rendering', 'crispEdges');
-    Svg.setAttribute('aria-hidden', 'true');
-    Svg.setAttribute('focusable', 'false');
-
-    Svg.append(
-      CreatePixelRect(1, 3, 5, 10, '#4a4a4a'),
-      CreatePixelRect(2, 4, 3, 8, '#989898'),
-      CreatePixelRect(6, 5, 8, 6, '#1b4d8c'),
-      CreatePixelRect(6, 6, 9, 4, '#1b4d8c'),
-      CreatePixelRect(6, 6, 8, 4, '#2e84f5'),
-      CreatePixelRect(6, 6, 8, 1, '#96c9ff')
-    );
-    return Svg;
+  function CreateSurfaceMaskIcon(SurfaceName) {
+    const Icon = document.createElement('span');
+    Icon.className = 'ToolbarSurfaceIcon ToolbarSurfaceMaskIcon';
+    Icon.dataset.surfaceIcon = SurfaceName;
+    Icon.setAttribute('aria-hidden', 'true');
+    return Icon;
   }
 
   function UpdateButtons() {
@@ -132,7 +102,7 @@
   }
 
   function ApplySurfaceToFace(Item, Side, SurfaceType) {
-    if (!Item || Item.ClassName !== 'BasePart' || !ValidSurfaces.has(SurfaceType)) {
+    if (!Item || (Item.ClassName !== 'BasePart' && Item.ClassName !== 'SpawnLocation' && Item.ClassName !== 'Seat') || !ValidSurfaces.has(SurfaceType)) {
       return false;
     }
 
@@ -285,10 +255,8 @@
         Button.append(Icon);
       } else if (Def.Name === 'Smooth') {
         Button.append(CreateSmoothIcon());
-      } else if (Def.Name === 'Motor') {
-        Button.append(CreateMotorIcon());
       } else {
-        Button.append(CreateHingeIcon());
+        Button.append(CreateSurfaceMaskIcon(Def.Name));
       }
 
       Button.addEventListener('click', () => SetActiveSurface(Def.Name));

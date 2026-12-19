@@ -14,8 +14,9 @@
   overflow: hidden;
   border-bottom: 1px solid #5b5b5b;
   background: #ededed;
-  color: #111;
-  font-family: Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font-family: "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  font-weight: 500;
 }
 
 .ToolbarTools {
@@ -43,12 +44,62 @@
   color: #555;
 }
 
-.ToolbarDelete svg {
+.ToolbarIcon {
   display: block;
   width: 14px;
   height: 14px;
-  image-rendering: pixelated;
-  shape-rendering: crispEdges;
+  background-color: currentColor;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  pointer-events: none;
+}
+
+.ToolbarIcon[data-icon="cut"] {
+  -webkit-mask-image: url("../../TEXTURES/CUTICO.SVG");
+  mask-image: url("../../TEXTURES/CUTICO.SVG");
+}
+
+.ToolbarIcon[data-icon="select"] {
+  -webkit-mask-image: url("../../TEXTURES/SELECTICO.SVG");
+  mask-image: url("../../TEXTURES/SELECTICO.SVG");
+}
+
+.ToolbarIcon[data-icon="move"] {
+  -webkit-mask-image: url("../../TEXTURES/MOVEICO.SVG");
+  mask-image: url("../../TEXTURES/MOVEICO.SVG");
+}
+
+.ToolbarIcon[data-icon="resize"] {
+  -webkit-mask-image: url("../../TEXTURES/RESIZEICO.SVG");
+  mask-image: url("../../TEXTURES/RESIZEICO.SVG");
+}
+
+.ToolbarIcon[data-icon="play"] {
+  background-color: #17752a;
+  -webkit-mask-image: url("../../TEXTURES/RUNICO.SVG");
+  mask-image: url("../../TEXTURES/RUNICO.SVG");
+}
+
+.ToolbarIcon[data-icon="play-character"] {
+  background-color: #b88200;
+  -webkit-mask-image: url("../../TEXTURES/RUNPLAYERICO.SVG");
+  mask-image: url("../../TEXTURES/RUNPLAYERICO.SVG");
+}
+
+.ToolbarIcon[data-icon="pause"] {
+  background-color: #d12c2c;
+  -webkit-mask-image: url("../../TEXTURES/PAUSEICO.SVG");
+  mask-image: url("../../TEXTURES/PAUSEICO.SVG");
+}
+
+.ToolbarIcon[data-icon="help"] {
+  background-color: #1d5fd6;
+  -webkit-mask-image: url("../../TEXTURES/HELPICO.SVG");
+  mask-image: url("../../TEXTURES/HELPICO.SVG");
 }
 
 .ToolbarDelete:disabled {
@@ -91,14 +142,6 @@
   color: #333;
 }
 
-.ToolbarToolButton svg {
-  display: block;
-  width: 14px;
-  height: 14px;
-  image-rendering: pixelated;
-  shape-rendering: crispEdges;
-}
-
 .ToolbarToolButton:hover {
   background: #d7d7d7;
 }
@@ -134,8 +177,8 @@
   border: 1px solid #999;
   border-radius: 0;
   background: #e5e5e5;
-  color: #222;
-  font: 11px/1 Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font: 11px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .ToolbarResizeModeButton:hover {
@@ -145,7 +188,7 @@
 .ToolbarResizeModeButton[aria-pressed="true"] {
   border-color: #4f7ec9;
   background: #c5dcf5;
-  color: #111;
+  color: rgb(80, 80, 80);
 }
 
 .ToolbarResizeModeButton[aria-pressed="true"]:hover {
@@ -167,14 +210,6 @@
   border: 1px solid #999;
   border-radius: 0;
   background: #e5e5e5;
-}
-
-.ToolbarPlayButton svg {
-  display: block;
-  width: 14px;
-  height: 14px;
-  image-rendering: pixelated;
-  shape-rendering: crispEdges;
 }
 
 .ToolbarPlayButton:hover {
@@ -208,14 +243,6 @@
   background: #e5e5e5;
 }
 
-.ToolbarHelpButton svg {
-  display: block;
-  width: 14px;
-  height: 14px;
-  image-rendering: pixelated;
-  shape-rendering: crispEdges;
-}
-
 .ToolbarHelpButton:hover {
   background: #d7d7d7;
 }
@@ -244,14 +271,14 @@
   box-sizing: border-box;
   border-right: 1px solid #777;
   background: #dcdcdc;
-  color: #333;
-  font: 14px/1 Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font: 12px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .SceneTab[aria-selected="true"] {
   background: #f3f3f3;
-  color: #111;
-  font-weight: 700;
+  color: rgb(80, 80, 80);
+  font-weight: 500;
 }
 
 .SceneTabName {
@@ -297,7 +324,7 @@
 .RenderError {
   margin: 12px;
   color: #8b0000;
-  font: 14px/1.4 Arial, sans-serif;
+  font: 14px/1.4 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .DragKeyHints {
@@ -324,8 +351,8 @@
   border-radius: 0;
   background: #e5e5e5;
   box-shadow: 0 2px 0 #5b5b5b;
-  color: #111;
-  font: 700 13px/1 Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font: 500 12px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .DragKeyBox[data-active="true"] {
@@ -345,8 +372,9 @@
   border-left: 1px solid #aaa;
   border-radius: 0;
   background: #ededed;
-  color: #b00000;
-  font: 700 18px/1 Arial, sans-serif;
+  color: #a62626;
+  font: 500 14px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  text-shadow: none;
 }
 
 .SceneTabClose:hover {
@@ -361,8 +389,8 @@
   border-right: 1px solid #aaa;
   border-radius: 0;
   background: #e5e5e5;
-  color: #222;
-  font: 700 11px/1 Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font: 500 11px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .SceneTabSwitch:hover {
@@ -377,7 +405,7 @@
   padding: 16px;
   place-items: center;
   background: rgb(0 0 0 / 28%);
-  font-family: Arial, sans-serif;
+  font-family: "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .PlacePickerModal[hidden] {
@@ -396,7 +424,7 @@
   border-radius: 0;
   background: #ededed;
   box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
-  color: #111;
+  color: rgb(80, 80, 80);
 }
 
 .PlacePickerHeader {
@@ -408,7 +436,7 @@
 
 .PlacePickerPrompt {
   margin: 0;
-  font: 700 14px/1.3 Arial, sans-serif;
+  font: 500 13px/1.3 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .PlacePickerCancel {
@@ -417,8 +445,8 @@
   border: 1px solid #888;
   border-radius: 0;
   background: #e5e5e5;
-  color: #111;
-  font: 11px/1.2 Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font: 11px/1.2 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .PlacePickerCancel:hover {
@@ -448,9 +476,9 @@
   border: 1px solid #888;
   border-radius: 0;
   background: #e5e5e5;
-  color: #111;
+  color: rgb(80, 80, 80);
   text-align: left;
-  font: 13px/1.25 Arial, sans-serif;
+  font: 12px/1.25 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .PlacePickerOption:hover:not(:disabled) {
@@ -463,20 +491,86 @@
 }
 
 .PlacePickerOptionName {
-  font-weight: 700;
+  font-weight: 500;
+  color: rgb(80, 80, 80);
 }
 
 .PlacePickerOptionPath {
-  color: #444;
+  color: rgb(80, 80, 80);
   font-size: 11px;
 }
 
 .PlacePickerStatus {
   margin: 0;
   font-size: 12px;
-  color: #333;
+  color: rgb(80, 80, 80);
 }
 
 .PlacePickerStatus[data-state="error"] {
   color: #b00000;
+}
+
+.PlaceUpdateModal {
+  z-index: 30;
+}
+
+.PlaceUpdateCard {
+  width: min(420px, 100%);
+  gap: 10px;
+}
+
+.PlaceUpdateMessage {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgb(80, 80, 80);
+}
+
+.PlaceUpdateNote {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid #929292;
+  background: #e5e5e5;
+  font-size: 12px;
+  line-height: 1.35;
+  color: rgb(80, 80, 80);
+}
+
+.PlaceUpdateReasons {
+  margin: 0;
+  padding: 0 0 0 18px;
+  max-height: 140px;
+  overflow-y: auto;
+  font-size: 11px;
+  line-height: 1.45;
+  color: rgb(80, 80, 80);
+}
+
+.PlaceUpdateActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.PlaceUpdateBtn {
+  padding: 5px 12px;
+  border: 1px solid #888;
+  border-radius: 0;
+  background: #e5e5e5;
+  color: rgb(80, 80, 80);
+  font: 12px/1.2 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+}
+
+.PlaceUpdateBtn:hover {
+  background: #d7d7d7;
+}
+
+.PlaceUpdateBtnPrimary {
+  border-color: #4f7ec9;
+  background: #c5dcf5;
+  font-weight: 500;
+}
+
+.PlaceUpdateBtnPrimary:hover {
+  background: #b1cef0;
 }

@@ -1,5 +1,4 @@
 (() => {
-  const SvgNs = 'http://www.w3.org/2000/svg';
   const ValidTools = new Set(['Select', 'Move', 'Resize']);
   const ValidResizeModes = new Set(['Single', 'Both', 'Stretch', 'BothStretch']);
   let ActiveTool = 'Select';
@@ -13,25 +12,8 @@
   let PlayCharacterButton = null;
   const ToolButtons = new Map();
   const ResizeModeButtons = new Map();
-
-  function CreateSvg() {
-    const Svg = document.createElementNS(SvgNs, 'svg');
-    Svg.setAttribute('viewBox', '0 0 16 16');
-    Svg.setAttribute('shape-rendering', 'crispEdges');
-    Svg.setAttribute('aria-hidden', 'true');
-    Svg.setAttribute('focusable', 'false');
-    return Svg;
-  }
-
-  function CreateRect(X, Y, Width, Height, Fill = 'currentColor') {
-    const Rect = document.createElementNS(SvgNs, 'rect');
-    Rect.setAttribute('x', String(X));
-    Rect.setAttribute('y', String(Y));
-    Rect.setAttribute('width', String(Width));
-    Rect.setAttribute('height', String(Height));
-    Rect.setAttribute('fill', Fill);
-    return Rect;
-  }
+  let ShowPlacePickerRef = null;
+  let ConfirmPlaceUpdateRef = null;
 
   function CreateDivider() {
     const Divider = document.createElement('div');
@@ -41,129 +23,12 @@
     return Divider;
   }
 
-  function CreateSelectIcon() {
-    const Svg = CreateSvg();
-    Svg.append(
-      CreateRect(4, 2, 1, 11),
-      CreateRect(5, 3, 1, 9),
-      CreateRect(6, 4, 1, 7),
-      CreateRect(7, 5, 1, 7),
-      CreateRect(8, 6, 1, 8),
-      CreateRect(9, 7, 1, 3),
-      CreateRect(9, 12, 1, 3),
-      CreateRect(10, 8, 1, 2),
-      CreateRect(10, 13, 1, 1),
-      CreateRect(11, 9, 2, 1)
-    );
-    return Svg;
-  }
-
-  function CreateMoveIcon() {
-    const Svg = CreateSvg();
-    Svg.append(
-      CreateRect(5, 3, 2, 8),
-      CreateRect(4, 4, 4, 1),
-      CreateRect(3, 5, 1, 1),
-      CreateRect(8, 5, 1, 1),
-      CreateRect(5, 9, 9, 2),
-      CreateRect(12, 8, 1, 4),
-      CreateRect(11, 7, 1, 1),
-      CreateRect(11, 12, 1, 1),
-      CreateRect(4, 11, 2, 2),
-      CreateRect(3, 12, 2, 2),
-      CreateRect(2, 11, 1, 3),
-      CreateRect(2, 13, 3, 1)
-    );
-    return Svg;
-  }
-
-  function CreateResizeIcon() {
-    const Svg = CreateSvg();
-    Svg.append(
-      CreateRect(4, 1, 4, 4),
-      CreateRect(5, 5, 2, 6),
-      CreateRect(5, 9, 7, 2),
-      CreateRect(11, 8, 4, 4),
-      CreateRect(4, 10, 2, 2),
-      CreateRect(1, 11, 4, 4)
-    );
-    return Svg;
-  }
-
-  function CreatePlayIcon() {
-    const Svg = CreateSvg();
-    Svg.append(
-      CreateRect(3, 2, 2, 12, '#17752a'),
-      CreateRect(5, 3, 2, 10, '#17752a'),
-      CreateRect(7, 4, 2, 8, '#17752a'),
-      CreateRect(9, 5, 2, 6, '#17752a'),
-      CreateRect(11, 6, 2, 4, '#17752a'),
-      CreateRect(13, 7, 1, 2, '#17752a'),
-      CreateRect(4, 3, 1, 10, '#1f9d3a'),
-      CreateRect(5, 4, 2, 8, '#1f9d3a'),
-      CreateRect(7, 5, 2, 6, '#1f9d3a'),
-      CreateRect(9, 6, 2, 4, '#1f9d3a'),
-      CreateRect(11, 7, 1, 2, '#1f9d3a')
-    );
-    return Svg;
-  }
-
-  function CreatePlayCharacterIcon() {
-    const Svg = CreateSvg();
-    Svg.append(
-      CreateRect(3, 2, 2, 12, '#a37100'),
-      CreateRect(5, 3, 2, 10, '#a37100'),
-      CreateRect(7, 4, 2, 8, '#a37100'),
-      CreateRect(9, 5, 2, 6, '#a37100'),
-      CreateRect(11, 6, 2, 4, '#a37100'),
-      CreateRect(13, 7, 1, 2, '#a37100'),
-      CreateRect(4, 3, 1, 10, '#f5c418'),
-      CreateRect(5, 4, 2, 8, '#f5c418'),
-      CreateRect(7, 5, 2, 6, '#f5c418'),
-      CreateRect(9, 6, 2, 4, '#f5c418'),
-      CreateRect(11, 7, 1, 2, '#f5c418')
-    );
-    return Svg;
-  }
-
-  function CreatePauseIcon() {
-    const Svg = CreateSvg();
-    Svg.append(
-      CreateRect(3, 2, 4, 12, '#a61c1c'),
-      CreateRect(9, 2, 4, 12, '#a61c1c'),
-      CreateRect(4, 3, 2, 10, '#d12c2c'),
-      CreateRect(10, 3, 2, 10, '#d12c2c')
-    );
-    return Svg;
-  }
-
-  function CreateHelpIcon() {
-    const Svg = CreateSvg();
-    Svg.append(
-      CreateRect(4, 1, 8, 1, '#4b5563'),
-      CreateRect(3, 2, 1, 1, '#4b5563'),
-      CreateRect(2, 3, 1, 10, '#4b5563'),
-      CreateRect(3, 13, 1, 1, '#4b5563'),
-      CreateRect(4, 14, 7, 1, '#4b5563'),
-      CreateRect(12, 2, 1, 1, '#4b5563'),
-      CreateRect(13, 3, 1, 8, '#4b5563'),
-      CreateRect(12, 11, 1, 1, '#4b5563'),
-      CreateRect(11, 12, 1, 2, '#4b5563'),
-      CreateRect(4, 2, 8, 1, '#ffffff'),
-      CreateRect(3, 3, 10, 8, '#ffffff'),
-      CreateRect(3, 11, 9, 2, '#ffffff'),
-      CreateRect(4, 13, 7, 1, '#ffffff'),
-      CreateRect(10, 11, 2, 1, '#cbd5e1'),
-      CreateRect(10, 12, 1, 1, '#cbd5e1'),
-      CreateRect(10, 11, 1, 1, '#64748b'),
-      CreateRect(6, 4, 3, 1, '#1d5fd6'),
-      CreateRect(5, 5, 2, 1, '#1d5fd6'),
-      CreateRect(8, 5, 2, 2, '#1d5fd6'),
-      CreateRect(7, 7, 2, 1, '#1d5fd6'),
-      CreateRect(7, 8, 1, 2, '#1d5fd6'),
-      CreateRect(7, 11, 1, 1, '#1d5fd6')
-    );
-    return Svg;
+  function CreateMaskIcon(IconName) {
+    const Icon = document.createElement('span');
+    Icon.className = 'ToolbarIcon';
+    Icon.dataset.icon = IconName;
+    Icon.setAttribute('aria-hidden', 'true');
+    return Icon;
   }
 
   function UpdateToolButtons() {
@@ -260,7 +125,7 @@
       PlayButton.setAttribute('aria-pressed', String(ActivePhysics));
       PlayButton.setAttribute('aria-label', ActivePhysics ? 'Pause' : 'Play');
       PlayButton.title = ActivePhysics ? 'Pause (Reset changes)' : 'Play';
-      PlayButton.replaceChildren(ActivePhysics ? CreatePauseIcon() : CreatePlayIcon());
+      PlayButton.replaceChildren(CreateMaskIcon(ActivePhysics ? 'pause' : 'play'));
     }
     if (PlayCharacterButton) {
       const ActiveChar = IsPlaying && PlayMode === 'character';
@@ -268,7 +133,7 @@
       PlayCharacterButton.setAttribute('aria-pressed', String(ActiveChar));
       PlayCharacterButton.setAttribute('aria-label', ActiveChar ? 'Pause Player' : 'Play Here (Spawn Player)');
       PlayCharacterButton.title = ActiveChar ? 'Pause (Reset changes)' : 'Play as Character';
-      PlayCharacterButton.replaceChildren(ActiveChar ? CreatePauseIcon() : CreatePlayCharacterIcon());
+      PlayCharacterButton.replaceChildren(CreateMaskIcon(ActiveChar ? 'pause' : 'play-character'));
     }
   }
 
@@ -417,21 +282,7 @@
     DeleteButton.title = 'Delete selected parts (Delete)';
     DeleteButton.disabled = true;
 
-    const Icon = CreateSvg();
-    Icon.append(
-      CreateRect(2, 3, 4, 4),
-      CreateRect(3, 4, 2, 2, '#e5e5e5'),
-      CreateRect(2, 9, 4, 4),
-      CreateRect(3, 10, 2, 2, '#e5e5e5'),
-      CreateRect(6, 5, 2, 2),
-      CreateRect(6, 9, 2, 2),
-      CreateRect(8, 7, 2, 2),
-      CreateRect(10, 5, 2, 2),
-      CreateRect(12, 4, 2, 2),
-      CreateRect(10, 9, 2, 2),
-      CreateRect(12, 10, 2, 2)
-    );
-    DeleteButton.append(Icon);
+    DeleteButton.append(CreateMaskIcon('cut'));
 
     const UpdateDeleteButton = () => {
       const SceneItems = new Set(window.Explorer?.GetItems?.() ?? []);
@@ -454,9 +305,9 @@
     TransformTools.setAttribute('aria-label', 'Transform tools');
 
     const ToolDefs = [
-      { Name: 'Select', Label: 'Select tool', Shortcut: '1', CreateIcon: CreateSelectIcon },
-      { Name: 'Move', Label: 'Move tool', Shortcut: '2', CreateIcon: CreateMoveIcon },
-      { Name: 'Resize', Label: 'Resize tool', Shortcut: '3', CreateIcon: CreateResizeIcon }
+      { Name: 'Select', Label: 'Select tool', Shortcut: '1', IconName: 'select' },
+      { Name: 'Move', Label: 'Move tool', Shortcut: '2', IconName: 'move' },
+      { Name: 'Resize', Label: 'Resize tool', Shortcut: '3', IconName: 'resize' }
     ];
     ToolButtons.clear();
     for (const ToolDef of ToolDefs) {
@@ -466,7 +317,7 @@
       Button.dataset.tool = ToolDef.Name;
       Button.setAttribute('aria-label', ToolDef.Label);
       Button.title = `${ToolDef.Name} (Ctrl+${ToolDef.Shortcut} / Cmd+${ToolDef.Shortcut})`;
-      Button.append(ToolDef.CreateIcon());
+      Button.append(CreateMaskIcon(ToolDef.IconName));
       Button.addEventListener('click', () => SetActiveTool(ToolDef.Name));
       ToolButtons.set(ToolDef.Name, Button);
       TransformTools.append(Button);
@@ -534,7 +385,7 @@
     HelpButton.setAttribute('aria-label', 'Help');
     HelpButton.setAttribute('aria-pressed', 'false');
     HelpButton.title = 'Help';
-    HelpButton.append(CreateHelpIcon());
+    HelpButton.append(CreateMaskIcon('help'));
 
     Tools.append(
       DeleteButton,
@@ -599,6 +450,209 @@
       }
     });
     Canvas.append(PlacePickerModal);
+
+    const PlaceUpdateModal = document.createElement('div');
+    PlaceUpdateModal.className = 'PlacePickerModal PlaceUpdateModal';
+    PlaceUpdateModal.setAttribute('role', 'dialog');
+    PlaceUpdateModal.setAttribute('aria-modal', 'true');
+    PlaceUpdateModal.setAttribute('aria-label', 'Update place');
+    PlaceUpdateModal.hidden = true;
+
+    const PlaceUpdateCard = document.createElement('div');
+    PlaceUpdateCard.className = 'PlacePickerCard PlaceUpdateCard';
+    PlaceUpdateModal.append(PlaceUpdateCard);
+    Canvas.append(PlaceUpdateModal);
+
+    const PopupCss = `
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: #ededed;
+        color: rgb(80, 80, 80);
+        font: 12px/1.35 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+        box-sizing: border-box;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      body {
+        display: flex;
+        flex-direction: column;
+        padding: 12px;
+        gap: 8px;
+        overflow: hidden;
+      }
+      .PopupHeader {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .PopupPrompt {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .PopupList {
+        display: flex;
+        flex: 1 1 auto;
+        min-height: 0;
+        flex-direction: column;
+        gap: 4px;
+        overflow-y: auto;
+      }
+      .PopupOption {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        width: 100%;
+        padding: 6px 8px;
+        border: 1px solid #888;
+        border-radius: 0;
+        background: #e5e5e5;
+        color: rgb(80, 80, 80);
+        text-align: left;
+        font: 12px/1.25 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+        cursor: pointer;
+      }
+      .PopupOption:hover:not(:disabled) {
+        border-color: #4f7ec9;
+        background: #c5dcf5;
+      }
+      .PopupOption:disabled {
+        color: #666;
+        cursor: default;
+      }
+      .PopupOptionPath {
+        font-size: 11px;
+      }
+      .PopupStatus {
+        margin: 0;
+        font-size: 12px;
+      }
+      .PopupStatus[data-state="error"] {
+        color: #b00000;
+      }
+      .PopupMessage {
+        margin: 0;
+        line-height: 1.4;
+      }
+      .PopupNote {
+        margin: 0;
+        padding: 6px 8px;
+        border: 1px solid #929292;
+        background: #e5e5e5;
+        line-height: 1.35;
+      }
+      .PopupReasons {
+        margin: 0;
+        padding: 0 0 0 18px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        font-size: 11px;
+        line-height: 1.45;
+      }
+      .PopupActions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 6px;
+        margin-top: auto;
+      }
+      .PopupBtn {
+        padding: 5px 12px;
+        border: 1px solid #888;
+        border-radius: 0;
+        background: #e5e5e5;
+        color: rgb(80, 80, 80);
+        font: 12px/1.2 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+        cursor: pointer;
+      }
+      .PopupBtn:hover { background: #d7d7d7; }
+      .PopupBtnPrimary {
+        border-color: #4f7ec9;
+        background: #c5dcf5;
+        font-weight: 500;
+      }
+      .PopupBtnPrimary:hover { background: #b1cef0; }
+    `;
+
+    let PlacePickerPopup = null;
+    let PlacePickerPopupWatcher = null;
+    let PlacePickerRequestId = 0;
+    let UpdatePopup = null;
+    let ActiveUpdateCleanup = null;
+
+    function ClosePopup(PopupRef) {
+      if (!PopupRef) {
+        return;
+      }
+      try {
+        if (!PopupRef.closed) {
+          PopupRef.close();
+        }
+      } catch {
+        // Ignore popup close failures inside restricted environments.
+      }
+    }
+
+    function ClosePlacePickerPopup() {
+      if (PlacePickerPopupWatcher) {
+        window.clearInterval(PlacePickerPopupWatcher);
+        PlacePickerPopupWatcher = null;
+      }
+      ClosePopup(PlacePickerPopup);
+      PlacePickerPopup = null;
+    }
+
+    function TryOpenPopup(ExistingPopup, Name, Title, Width, Height) {
+      let Popup = null;
+      try {
+        if (ExistingPopup && !ExistingPopup.closed) {
+          Popup = ExistingPopup;
+        } else {
+          Popup = window.open(
+            '',
+            Name,
+            `popup=yes,width=${Width},height=${Height},resizable=yes,scrollbars=yes`
+          );
+        }
+      } catch {
+        return null;
+      }
+      if (!Popup || Popup.closed) {
+        return null;
+      }
+      try {
+        const Doc = Popup.document;
+        if (!Doc || !Doc.head || !Doc.body) {
+          return null;
+        }
+        Doc.head.replaceChildren();
+        const TitleEl = Doc.createElement('title');
+        TitleEl.textContent = Title;
+        const Style = Doc.createElement('style');
+        Style.textContent = PopupCss;
+        Doc.head.append(TitleEl, Style);
+        Doc.title = Title;
+        Doc.body.replaceChildren();
+        Popup.focus?.();
+        return Popup;
+      } catch {
+        ClosePopup(Popup);
+        return null;
+      }
+    }
+
+    window.addEventListener('beforeunload', () => {
+      ClosePlacePickerPopup();
+      if (ActiveUpdateCleanup) {
+        ActiveUpdateCleanup(false);
+      } else {
+        ClosePopup(UpdatePopup);
+        UpdatePopup = null;
+      }
+    });
 
     let OpenPlaceName = 'MyDefaultPlace.pbxl';
     let HasOpenPlace = true;
@@ -772,6 +826,7 @@
         StopPlayIfActive();
         ActiveTab = 'library';
         PlacePickerModal.hidden = true;
+        ClosePlacePickerPopup();
         SetViewportMode('library');
         Canvas.setAttribute('aria-label', 'Place Library');
         RenderTabs();
@@ -782,6 +837,7 @@
         StopPlayIfActive();
         ActiveTab = 'help';
         PlacePickerModal.hidden = true;
+        ClosePlacePickerPopup();
         SetViewportMode('help');
         Canvas.setAttribute('aria-label', 'Help documentation');
         RenderTabs();
@@ -811,77 +867,286 @@
       RenderTabs();
     }
 
+    function PopulatePlacePickerUI(Doc, Container, ListEl, StatusEl, Places, RequestId) {
+      ListEl.replaceChildren();
+      if (!Array.isArray(Places) || Places.length === 0) {
+        StatusEl.textContent = 'No .pbxl places found in PLACES/.';
+        return;
+      }
+      StatusEl.textContent = '';
+      delete StatusEl.dataset.state;
+
+      const Buttons = [];
+      for (const Place of Places) {
+        const Option = Doc.createElement('button');
+        Option.className = Doc === document ? 'PlacePickerOption' : 'PopupOption';
+        Option.type = 'button';
+        Option.setAttribute('role', 'listitem');
+        Option.title = Place.RelativePath;
+
+        const NameSpan = Doc.createElement('span');
+        NameSpan.className = Doc === document ? 'PlacePickerOptionName' : 'PopupOptionName';
+        NameSpan.textContent = Place.Name;
+        Option.append(NameSpan);
+
+        if (Place.RelativePath && Place.RelativePath !== Place.Name) {
+          const PathSpan = Doc.createElement('span');
+          PathSpan.className = Doc === document ? 'PlacePickerOptionPath' : 'PopupOptionPath';
+          PathSpan.textContent = Place.RelativePath;
+          Option.append(PathSpan);
+        }
+
+        Option.addEventListener('click', async () => {
+          if (RequestId !== PlacePickerRequestId) {
+            return;
+          }
+          StopPlayIfActive();
+          for (const Button of Buttons) {
+            Button.disabled = true;
+          }
+          StatusEl.textContent = `Opening ${Place.Name}...`;
+          delete StatusEl.dataset.state;
+          try {
+            await window.Explorer.OpenPlace(Place.RelativePath, Place.Name);
+          } catch (Err) {
+            if (RequestId !== PlacePickerRequestId || !Container.isConnected) {
+              return;
+            }
+            StatusEl.dataset.state = 'error';
+            StatusEl.textContent = `Unable to open ${Place.Name}: ${
+              Err instanceof Error ? Err.message : String(Err)
+            }`;
+            for (const Button of Buttons) {
+              Button.disabled = false;
+            }
+          }
+        });
+        Buttons.push(Option);
+        ListEl.append(Option);
+      }
+    }
+
     async function ShowPlacePicker(AllowCancel = false) {
-      PlacePickerModal.hidden = false;
+      const RequestId = ++PlacePickerRequestId;
+      PlacePickerModal.hidden = true;
       PlacePickerCancel.hidden = !AllowCancel;
-      PlacePickerList.replaceChildren();
-      PlacePickerStatus.textContent = 'Loading places...';
-      delete PlacePickerStatus.dataset.state;
+
+      const Popup = TryOpenPopup(
+        PlacePickerPopup,
+        'PobloxPlacePicker',
+        'Open Place...',
+        420,
+        460
+      );
+
+      let TargetDoc = document;
+      let TargetList = PlacePickerList;
+      let TargetStatus = PlacePickerStatus;
+      let TargetContainer = PlacePickerModal;
+      let UsingPopup = false;
+
+      if (Popup) {
+        UsingPopup = true;
+        PlacePickerPopup = Popup;
+        TargetDoc = Popup.document;
+        const Header = TargetDoc.createElement('div');
+        Header.className = 'PopupHeader';
+        const Prompt = TargetDoc.createElement('p');
+        Prompt.className = 'PopupPrompt';
+        Prompt.textContent = 'What place would you like to open?';
+        Header.append(Prompt);
+        if (AllowCancel) {
+          const CancelBtn = TargetDoc.createElement('button');
+          CancelBtn.className = 'PopupBtn';
+          CancelBtn.type = 'button';
+          CancelBtn.textContent = 'Cancel';
+          CancelBtn.addEventListener('click', () => {
+            ClosePlacePickerPopup();
+          });
+          Header.append(CancelBtn);
+        }
+        TargetList = TargetDoc.createElement('div');
+        TargetList.className = 'PopupList';
+        TargetList.setAttribute('role', 'list');
+        TargetStatus = TargetDoc.createElement('p');
+        TargetStatus.className = 'PopupStatus';
+        TargetDoc.body.append(Header, TargetList, TargetStatus);
+        TargetContainer = TargetDoc.body;
+
+        if (PlacePickerPopupWatcher) {
+          window.clearInterval(PlacePickerPopupWatcher);
+        }
+        PlacePickerPopupWatcher = window.setInterval(() => {
+          if (!PlacePickerPopup || PlacePickerPopup.closed) {
+            window.clearInterval(PlacePickerPopupWatcher);
+            PlacePickerPopupWatcher = null;
+            PlacePickerPopup = null;
+          }
+        }, 250);
+      } else {
+        ClosePlacePickerPopup();
+        PlacePickerModal.hidden = false;
+        PlacePickerList.replaceChildren();
+      }
+
+      TargetStatus.textContent = 'Loading places...';
+      delete TargetStatus.dataset.state;
 
       try {
         const Places = typeof window.PlaceBridge?.ListPlaces === 'function'
           ? await window.PlaceBridge.ListPlaces()
           : [];
-        if (PlacePickerModal.hidden) {
+        if (RequestId !== PlacePickerRequestId) {
           return;
         }
-        if (!Array.isArray(Places) || Places.length === 0) {
-          PlacePickerStatus.textContent = 'No .pbxl places found in PLACES/.';
+        if (UsingPopup && (!PlacePickerPopup || PlacePickerPopup.closed)) {
           return;
         }
-        PlacePickerStatus.textContent = '';
-
-        const Buttons = [];
-        for (const Place of Places) {
-          const Option = document.createElement('button');
-          Option.className = 'PlacePickerOption';
-          Option.type = 'button';
-          Option.setAttribute('role', 'listitem');
-          Option.title = Place.RelativePath;
-
-          const NameSpan = document.createElement('span');
-          NameSpan.className = 'PlacePickerOptionName';
-          NameSpan.textContent = Place.Name;
-          Option.append(NameSpan);
-
-          if (Place.RelativePath && Place.RelativePath !== Place.Name) {
-            const PathSpan = document.createElement('span');
-            PathSpan.className = 'PlacePickerOptionPath';
-            PathSpan.textContent = Place.RelativePath;
-            Option.append(PathSpan);
-          }
-
-          Option.addEventListener('click', async () => {
-            StopPlayIfActive();
-            for (const Button of Buttons) {
-              Button.disabled = true;
-            }
-            PlacePickerStatus.textContent = `Opening ${Place.Name}...`;
-            delete PlacePickerStatus.dataset.state;
-            try {
-              await window.Explorer.OpenPlace(Place.RelativePath, Place.Name);
-            } catch (Err) {
-              PlacePickerStatus.dataset.state = 'error';
-              PlacePickerStatus.textContent = `Unable to open ${Place.Name}: ${
-                Err instanceof Error ? Err.message : String(Err)
-              }`;
-              for (const Button of Buttons) {
-                Button.disabled = false;
-              }
-            }
-          });
-          Buttons.push(Option);
-          PlacePickerList.append(Option);
+        if (!UsingPopup && PlacePickerModal.hidden) {
+          return;
         }
+        PopulatePlacePickerUI(TargetDoc, TargetContainer, TargetList, TargetStatus, Places, RequestId);
       } catch (Err) {
-        if (!PlacePickerModal.hidden) {
-          PlacePickerStatus.dataset.state = 'error';
-          PlacePickerStatus.textContent = `Unable to list places: ${
-            Err instanceof Error ? Err.message : String(Err)
-          }`;
+        if (RequestId !== PlacePickerRequestId) {
+          return;
         }
+        if (UsingPopup && (!PlacePickerPopup || PlacePickerPopup.closed)) {
+          return;
+        }
+        if (!UsingPopup && PlacePickerModal.hidden) {
+          return;
+        }
+        TargetStatus.dataset.state = 'error';
+        TargetStatus.textContent = `Unable to list places: ${
+          Err instanceof Error ? Err.message : String(Err)
+        }`;
       }
     }
+
+    function BuildUpdateDialogContent(Doc, UsingPopup, Options, OnDecision) {
+      const Name = Options?.Name || 'this place';
+      const Report = Options?.Report || {};
+      const PartCount = Number.isFinite(Report.PartCount) ? Report.PartCount : 0;
+      const ItemCount = Number.isFinite(Report.ItemCount) ? Report.ItemCount : 0;
+      const Reasons = Array.isArray(Report.Reasons) ? Report.Reasons : [];
+
+      const Header = Doc.createElement('div');
+      Header.className = UsingPopup ? 'PopupHeader' : 'PlacePickerHeader';
+      const Title = Doc.createElement('p');
+      Title.className = UsingPopup ? 'PopupPrompt' : 'PlacePickerPrompt';
+      Title.textContent = 'Update outdated place?';
+      Header.append(Title);
+
+      const Message = Doc.createElement('p');
+      Message.className = UsingPopup ? 'PopupMessage' : 'PlaceUpdateMessage';
+      const VersionLabel = Report.OldVersion !== null && Report.OldVersion !== undefined
+        ? `v${Report.OldVersion}`
+        : 'an older format';
+      Message.textContent = `"${Name}" uses ${VersionLabel}. Would you like to update it to the current engine format?`;
+
+      const Note = Doc.createElement('p');
+      Note.className = UsingPopup ? 'PopupNote' : 'PlaceUpdateNote';
+      const PartWord = PartCount === 1 ? 'part' : 'parts';
+      const ItemWord = ItemCount === 1 ? 'item' : 'items';
+      Note.textContent = `No parts will be removed. All ${PartCount} ${PartWord} (${ItemCount} total ${ItemWord}) will be kept.`;
+
+      const Elements = [Header, Message, Note];
+
+      if (Reasons.length > 0) {
+        const List = Doc.createElement('ul');
+        List.className = UsingPopup ? 'PopupReasons' : 'PlaceUpdateReasons';
+        for (const Reason of Reasons) {
+          const Item = Doc.createElement('li');
+          Item.textContent = String(Reason);
+          List.append(Item);
+        }
+        Elements.push(List);
+      }
+
+      const Actions = Doc.createElement('div');
+      Actions.className = UsingPopup ? 'PopupActions' : 'PlaceUpdateActions';
+
+      const IgnoreBtn = Doc.createElement('button');
+      IgnoreBtn.className = UsingPopup ? 'PopupBtn' : 'PlaceUpdateBtn';
+      IgnoreBtn.type = 'button';
+      IgnoreBtn.textContent = 'Ignore';
+      IgnoreBtn.addEventListener('click', () => OnDecision(false));
+
+      const UpdateBtn = Doc.createElement('button');
+      UpdateBtn.className = UsingPopup ? 'PopupBtn PopupBtnPrimary' : 'PlaceUpdateBtn PlaceUpdateBtnPrimary';
+      UpdateBtn.type = 'button';
+      UpdateBtn.textContent = 'Update';
+      UpdateBtn.addEventListener('click', () => OnDecision(true));
+
+      Actions.append(IgnoreBtn, UpdateBtn);
+      Elements.push(Actions);
+      return Elements;
+    }
+
+    function ConfirmPlaceUpdate(Options = {}) {
+      if (ActiveUpdateCleanup) {
+        ActiveUpdateCleanup(false);
+      }
+      PlacePickerModal.hidden = true;
+
+      return new Promise((Resolve) => {
+        let Settled = false;
+        let Watcher = null;
+        let Popup = TryOpenPopup(
+          UpdatePopup,
+          'PobloxUpdatePlace',
+          'Update Place',
+          440,
+          300
+        );
+
+        const Finish = (ShouldUpdate) => {
+          if (Settled) {
+            return;
+          }
+          Settled = true;
+          if (Watcher) {
+            window.clearInterval(Watcher);
+            Watcher = null;
+          }
+          if (Popup) {
+            ClosePopup(Popup);
+            if (UpdatePopup === Popup) {
+              UpdatePopup = null;
+            }
+            Popup = null;
+          }
+          PlaceUpdateModal.hidden = true;
+          PlaceUpdateCard.replaceChildren();
+          if (ActiveUpdateCleanup === Finish) {
+            ActiveUpdateCleanup = null;
+          }
+          Resolve(Boolean(ShouldUpdate));
+        };
+
+        ActiveUpdateCleanup = Finish;
+
+        if (Popup) {
+          UpdatePopup = Popup;
+          const Doc = Popup.document;
+          const Content = BuildUpdateDialogContent(Doc, true, Options, Finish);
+          Doc.body.append(...Content);
+          Watcher = window.setInterval(() => {
+            if (!Popup || Popup.closed) {
+              Finish(false);
+            }
+          }, 250);
+          return;
+        }
+
+        const Content = BuildUpdateDialogContent(document, false, Options, Finish);
+        PlaceUpdateCard.replaceChildren(...Content);
+        PlaceUpdateModal.hidden = false;
+      });
+    }
+
+    ShowPlacePickerRef = ShowPlacePicker;
+    ConfirmPlaceUpdateRef = ConfirmPlaceUpdate;
 
     document.addEventListener('PlaceClosed', () => {
       HasOpenPlace = false;
@@ -894,8 +1159,10 @@
     });
 
     document.addEventListener('PlaceLoaded', (Event) => {
+      PlacePickerRequestId += 1;
       PlacePickerModal.hidden = true;
       PlacePickerCancel.hidden = true;
+      ClosePlacePickerPopup();
       const OpenedName = Event.detail?.Name ||
         window.Explorer?.GetCurrentPlace?.().split('/').pop() ||
         'MyDefaultPlace.pbxl';
@@ -917,6 +1184,8 @@
     GetResizeOptions,
     SetResizeMode,
     IsPlaying: () => IsPlaying,
-    GetPlayMode: () => PlayMode
+    GetPlayMode: () => PlayMode,
+    ShowPlacePicker: (...Args) => ShowPlacePickerRef?.(...Args),
+    ConfirmPlaceUpdate: (...Args) => ConfirmPlaceUpdateRef?.(...Args)
   };
 })();

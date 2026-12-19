@@ -43,7 +43,7 @@
     if (State.Mode === 'viewport') {
       const HitParts = [];
       for (const Item of window.Explorer.GetItems()) {
-        if (Item.ClassName !== 'BasePart' || Item.Lock || !Array.isArray(Item.Position)) {
+        if ((Item.ClassName !== 'BasePart' && Item.ClassName !== 'SpawnLocation' && Item.ClassName !== 'Seat') || Item.Lock || !Array.isArray(Item.Position)) {
           continue;
         }
         const Point = window.Render.ProjectToViewport(Item.Position);

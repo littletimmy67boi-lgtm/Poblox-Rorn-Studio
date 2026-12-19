@@ -61,10 +61,10 @@
     const Selected = window.Select.GetSelected().filter((Item) => SceneItems.has(Item));
     const Parts = window.Explorer.GetDescendantBaseParts
       ? window.Explorer.GetDescendantBaseParts(Selected)
-      : Selected.filter((Item) => Item.ClassName === 'BasePart');
+      : Selected.filter((Item) => Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat');
     return Parts.filter((Item) =>
       SceneItems.has(Item) &&
-      Item.ClassName === 'BasePart' &&
+      (Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat') &&
       Array.isArray(Item.Position) && Item.Position.length === 3 &&
       Array.isArray(Item.Size) && Item.Size.length === 3 &&
       Item.Size.every((Value) => Number.isFinite(Value) && Value > 0)
@@ -362,7 +362,7 @@
     const Step = Drag.Axis === 1 ? 0.4 : GridSize;
     const Threshold = Drag.Axis === 1 ? 0.24 : 0.42;
     const OtherParts = window.Explorer.GetItems().filter(
-      (Item) => !Drag.ItemSet.has(Item) && Item.ClassName === 'BasePart'
+      (Item) => !Drag.ItemSet.has(Item) && (Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat')
     );
     const SnapTarget = window.SnapToGrid?.FindSurfaceSnap?.(
       Drag.Bounds.Center[Drag.Axis] + RawDelta,

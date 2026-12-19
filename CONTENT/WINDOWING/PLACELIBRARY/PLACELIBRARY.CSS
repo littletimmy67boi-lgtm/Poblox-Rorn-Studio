@@ -5,8 +5,8 @@
   display: flex;
   flex-direction: column;
   background: #f2f2f2;
-  color: #161616;
-  font-family: Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font-family: "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .PlaceLibraryView[hidden] {
@@ -33,14 +33,14 @@
 
 .PlaceLibraryTitle {
   margin: 0;
-  font: 700 16px/1.2 Arial, sans-serif;
-  color: #111;
+  font: 500 15px/1.2 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  color: rgb(80, 80, 80);
 }
 
 .PlaceLibraryCount {
-  font: 12px/1.2 Arial, sans-serif;
+  font: 12px/1.2 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
   font-variant-numeric: tabular-nums;
-  color: #4f4f4f;
+  color: rgb(80, 80, 80);
 }
 
 .PlaceLibraryControls {
@@ -58,8 +58,8 @@
   border: 1px solid #8a8a8a;
   border-radius: 0;
   background: #fff;
-  color: #111;
-  font: 12px/1 Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font: 12px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .PlaceLibrarySearch:focus {
@@ -68,8 +68,8 @@
 }
 
 .PlaceLibrarySortLabel {
-  font: 12px/1 Arial, sans-serif;
-  color: #333;
+  font: 12px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  color: rgb(80, 80, 80);
 }
 
 .PlaceLibrarySort {
@@ -79,8 +79,8 @@
   border: 1px solid #8a8a8a;
   border-radius: 0;
   background: #fff;
-  color: #111;
-  font: 12px/1 Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font: 12px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .PlaceLibraryCategories {
@@ -99,8 +99,8 @@
   border: 1px solid #a0a0a0;
   border-radius: 0;
   background: #e5e5e5;
-  color: #222;
-  font: 12px/1 Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font: 12px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -112,8 +112,8 @@
 .PlaceLibraryCategoryBtn[aria-pressed="true"] {
   border-color: #4f7ec9;
   background: #c5dcf5;
-  color: #111;
-  font-weight: 700;
+  color: rgb(80, 80, 80);
+  font-weight: 500;
 }
 
 .PlaceLibraryBody {
@@ -143,7 +143,7 @@
   border: 1px solid #b5b5b5;
   border-radius: 0;
   background: #fff;
-  color: #161616;
+  color: rgb(80, 80, 80);
   text-align: left;
 }
 
@@ -171,7 +171,7 @@
   display: grid;
   place-items: center;
   color: #4a6275;
-  font: 11px/1.2 Arial, sans-serif;
+  font: 11px/1.2 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .PlaceLibraryCardBody {
@@ -182,9 +182,9 @@
 }
 
 .PlaceLibraryCardMeta {
-  font: 11px/1.2 Arial, sans-serif;
+  font: 11px/1.2 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
   font-variant-numeric: tabular-nums;
-  color: #555;
+  color: rgb(80, 80, 80);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -192,14 +192,14 @@
 
 .PlaceLibraryCardTitle {
   margin: 0;
-  font: 700 13px/1.3 Arial, sans-serif;
-  color: #111;
+  font: 500 13px/1.3 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  color: rgb(80, 80, 80);
 }
 
 .PlaceLibraryCardDesc {
   margin: 0;
-  font: 12px/1.4 Arial, sans-serif;
-  color: #444;
+  font: 12px/1.4 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  color: rgb(80, 80, 80);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -230,21 +230,21 @@
 
 .PlaceLibraryDetailTitle {
   margin: 0;
-  font: 700 16px/1.25 Arial, sans-serif;
-  color: #111;
+  font: 500 15px/1.25 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  color: rgb(80, 80, 80);
 }
 
 .PlaceLibraryDetailFile {
   margin: 2px 0 0;
-  font: 11px/1.3 monospace;
-  color: #555;
+  font: 11px/1.3 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  color: rgb(80, 80, 80);
   word-break: break-all;
 }
 
 .PlaceLibraryDetailDesc {
   margin: 0;
-  font: 12px/1.5 Arial, sans-serif;
-  color: #262626;
+  font: 12px/1.5 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  color: rgb(80, 80, 80);
 }
 
 .PlaceLibraryDetailTip {
@@ -252,8 +252,8 @@
   padding: 8px 10px;
   border: 1px solid #c2c2c2;
   background: #f6f6f6;
-  font: 12px/1.45 Arial, sans-serif;
-  color: #2c2c2c;
+  font: 12px/1.45 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  color: rgb(80, 80, 80);
 }
 
 .PlaceLibrarySpecs {
@@ -264,19 +264,19 @@
   padding: 10px 0;
   border-top: 1px solid #c5c5c5;
   border-bottom: 1px solid #c5c5c5;
-  font: 12px/1.3 Arial, sans-serif;
+  font: 12px/1.3 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .PlaceLibrarySpecs dt {
-  color: #555;
+  color: rgb(80, 80, 80);
 }
 
 .PlaceLibrarySpecs dd {
   margin: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: #111;
-  font-weight: 700;
+  color: rgb(80, 80, 80);
+  font-weight: 500;
 }
 
 .PlaceLibraryOpenBtn {
@@ -286,7 +286,8 @@
   border-radius: 0;
   background: #3d75c9;
   color: #fff;
-  font: 700 13px/1 Arial, sans-serif;
+  font: 500 12px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  text-shadow: none;
 }
 
 .PlaceLibraryOpenBtn:hover:not(:disabled) {
@@ -300,7 +301,7 @@
 
 .PlaceLibraryStatus {
   margin: 0;
-  font: 12px/1.35 Arial, sans-serif;
+  font: 12px/1.35 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
   color: #8b0000;
 }
 
@@ -316,8 +317,8 @@
   padding: 20px;
   border: 1px solid #c0c0c0;
   background: #fff;
-  font: 13px/1.4 Arial, sans-serif;
-  color: #333;
+  font: 13px/1.4 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
+  color: rgb(80, 80, 80);
 }
 
 .PlaceLibraryState[data-state="error"] {
@@ -331,8 +332,8 @@
   border: 1px solid #8a8a8a;
   border-radius: 0;
   background: #e5e5e5;
-  color: #111;
-  font: 12px/1 Arial, sans-serif;
+  color: rgb(80, 80, 80);
+  font: 12px/1 "Courier", "Courier New", "Nimbus Mono PS", serif, monospace;
 }
 
 .PlaceLibraryResetBtn:hover {

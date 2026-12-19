@@ -18,12 +18,28 @@
   color: #555;
 }
 
-.UndoButton svg {
+.UndoIcon {
   display: block;
   width: 14px;
   height: 14px;
-  image-rendering: pixelated;
-  shape-rendering: crispEdges;
+  background-color: currentColor;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  pointer-events: none;
+}
+
+.UndoIcon[data-icon="undo"] {
+  -webkit-mask-image: url("../../../../TEXTURES/UNDOICO.SVG");
+  mask-image: url("../../../../TEXTURES/UNDOICO.SVG");
+}
+
+.UndoIcon[data-icon="redo"] {
+  -webkit-mask-image: url("../../../../TEXTURES/REDOICO.SVG");
+  mask-image: url("../../../../TEXTURES/REDOICO.SVG");
 }
 
 .UndoButton:disabled {

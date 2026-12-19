@@ -17,7 +17,7 @@
   }
 
   function CanResizeAxis(Item, Axis) {
-    if (!Item || Item.ClassName !== 'BasePart') {
+    if (!Item || (Item.ClassName !== 'BasePart' && Item.ClassName !== 'SpawnLocation' && Item.ClassName !== 'Seat')) {
       return false;
     }
     if (Axis === 1 && GetFormFactor(Item) === 'Plate' && !Item.CanSizePlate) {

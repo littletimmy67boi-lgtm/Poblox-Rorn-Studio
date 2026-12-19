@@ -445,6 +445,10 @@
     }
   }
 
+  function IsBasePart(Item) {
+    return Boolean(Item && (Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat'));
+  }
+
   function BuildBlockTriangles(Size, Offset, Matrix = IdentityMatrix, Surfaces = GetDefaultSurfaceTypes('Block'), Face = null) {
     const [Sx, Sy, Sz] = Size;
     const Hx = Sx / 2;
@@ -455,6 +459,7 @@
     const Iy = Hy - Bevel;
     const Iz = Hz - Bevel;
     const Output = [];
+    const TopPoints = [[-Ix, Hy, -Iz], [-Ix, Hy, Iz], [Ix, Hy, Iz], [Ix, Hy, -Iz]];
     const BackPoints = [[Ix, -Iy, -Hz], [-Ix, -Iy, -Hz], [-Ix, Iy, -Hz], [Ix, Iy, -Hz]];
     const FaceInfo = (Side) => {
       if (Face === 'Smile' && Side === 'Back') {
@@ -479,7 +484,7 @@
 
     PushPolygon(Output, [[Hx, -Iy, -Iz], [Hx, Iy, -Iz], [Hx, Iy, Iz], [Hx, -Iy, Iz]], [1, 0, 0], Offset, null, Matrix, FaceInfo('Right'));
     PushPolygon(Output, [[-Hx, -Iy, Iz], [-Hx, Iy, Iz], [-Hx, Iy, -Iz], [-Hx, -Iy, -Iz]], [-1, 0, 0], Offset, null, Matrix, FaceInfo('Left'));
-    PushPolygon(Output, [[-Ix, Hy, -Iz], [-Ix, Hy, Iz], [Ix, Hy, Iz], [Ix, Hy, -Iz]], [0, 1, 0], Offset, null, Matrix, FaceInfo('Top'));
+    PushPolygon(Output, TopPoints, [0, 1, 0], Offset, null, Matrix, FaceInfo('Top'));
     PushPolygon(Output, [[-Ix, -Hy, Iz], [-Ix, -Hy, -Iz], [Ix, -Hy, -Iz], [Ix, -Hy, Iz]], [0, -1, 0], Offset, null, Matrix, FaceInfo('Bottom'));
     PushPolygon(Output, [[-Ix, -Iy, Hz], [Ix, -Iy, Hz], [Ix, Iy, Hz], [-Ix, Iy, Hz]], [0, 0, 1], Offset, null, Matrix, FaceInfo('Front'));
     PushPolygon(Output, BackPoints, [0, 0, -1], Offset, null, Matrix, FaceInfo('Back'));
@@ -1649,7 +1654,7 @@
 
   function FindTouchingSurfacePairs(PartA, PartB) {
     if (!PartA || !PartB || PartA === PartB ||
-      PartA.ClassName !== 'BasePart' || PartB.ClassName !== 'BasePart') {
+      !IsBasePart(PartA) || !IsBasePart(PartB)) {
       return [];
     }
     const RadiusA = Math.hypot(PartA.Size[0], PartA.Size[1], PartA.Size[2]) * 0.5;
@@ -1775,7 +1780,7 @@
 
   function FindHingeContact(PartA, PartB) {
     if (!PartA || !PartB || PartA === PartB ||
-      PartA.ClassName !== 'BasePart' || PartB.ClassName !== 'BasePart') {
+      !IsBasePart(PartA) || !IsBasePart(PartB)) {
       return null;
     }
     const FacesA = GetPartFacesWorld(PartA);
@@ -1870,7 +1875,7 @@
   }
 
   function BuildHingeTriangles(Item) {
-    if (!Item || Item.ClassName !== 'BasePart' ||
+    if (!IsBasePart(Item) ||
       !Array.isArray(Item.Position) || !Array.isArray(Item.Size)) {
       return [];
     }
@@ -1959,7 +1964,7 @@
 
   function BuildFlagTriangles(FlagItem, ParentPart) {
     if (!FlagItem || FlagItem.ClassName !== 'Flag' ||
-      !ParentPart || ParentPart.ClassName !== 'BasePart' ||
+      !IsBasePart(ParentPart) ||
       !Array.isArray(ParentPart.Position) || !Array.isArray(ParentPart.Size)) {
       return [];
     }
@@ -2023,6 +2028,7 @@
     Shapes,
     SurfaceSides,
     SurfaceTypes,
+    IsBasePart,
     GetDefaultSurfaceTypes,
     GetSurfaceTypes,
     GetSurfaceTypeIndex,
@@ -2050,8 +2056,9 @@
       const Shape = Item.Shape || 'Block';
       const Matrix = GetRotationMatrix(Item.Rotation);
       const Surfaces = GetSurfaceTypes(Item);
+      const Face = Item.Face || null;
       if (Shape === 'Block') {
-        return BuildBlockTriangles(Item.Size, Item.Position, Matrix, Surfaces, Item.Face || null);
+        return BuildBlockTriangles(Item.Size, Item.Position, Matrix, Surfaces, Face);
       }
       if (Shape === 'Wedge') {
         return BuildWedgeTriangles(Item.Size, Item.Position, Matrix, Surfaces);

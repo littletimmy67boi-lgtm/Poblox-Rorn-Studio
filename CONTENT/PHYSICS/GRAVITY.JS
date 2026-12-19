@@ -18,11 +18,11 @@
   let Clusters = [];
 
   function IsAnchored(Item) {
-    if (!Item || Item.ClassName !== 'BasePart') {
+    if (!Item || (Item.ClassName !== 'BasePart' && Item.ClassName !== 'SpawnLocation' && Item.ClassName !== 'Seat')) {
       return true;
     }
     if (Item.Anchored === undefined) {
-      return Item.Name === 'Baseplate';
+      return Item.Name === 'Baseplate' || Item.ClassName === 'SpawnLocation';
     }
     return Boolean(Item.Anchored);
   }
@@ -491,7 +491,7 @@
     const ActiveItems = new Set();
     const Bodies = [];
     for (const Item of Items) {
-      if (!Item || Item.ClassName !== 'BasePart' ||
+      if (!Item || (Item.ClassName !== 'BasePart' && Item.ClassName !== 'SpawnLocation' && Item.ClassName !== 'Seat') ||
         !Array.isArray(Item.Position) || !Array.isArray(Item.Size) ||
         window.PlayerCharacterController?.IsControlledPart?.(Item)) {
         continue;
@@ -616,6 +616,75 @@
     }
   }
 
+  function ComputeDeltaMatrix(EndMat, StartMat) {
+    return [
+      EndMat[0] * StartMat[0] + EndMat[1] * StartMat[1] + EndMat[2] * StartMat[2],
+      EndMat[0] * StartMat[3] + EndMat[1] * StartMat[4] + EndMat[2] * StartMat[5],
+      EndMat[0] * StartMat[6] + EndMat[1] * StartMat[7] + EndMat[2] * StartMat[8],
+      EndMat[3] * StartMat[0] + EndMat[4] * StartMat[1] + EndMat[5] * StartMat[2],
+      EndMat[3] * StartMat[3] + EndMat[4] * StartMat[4] + EndMat[5] * StartMat[5],
+      EndMat[3] * StartMat[6] + EndMat[4] * StartMat[7] + EndMat[5] * StartMat[8],
+      EndMat[6] * StartMat[0] + EndMat[7] * StartMat[1] + EndMat[8] * StartMat[2],
+      EndMat[6] * StartMat[3] + EndMat[7] * StartMat[4] + EndMat[8] * StartMat[5],
+      EndMat[6] * StartMat[6] + EndMat[7] * StartMat[7] + EndMat[8] * StartMat[8]
+    ];
+  }
+
+  function CollectBodyVelocities(Bodies) {
+    const LinearByDyn = new Map();
+    const AngularByDyn = new Map();
+    const KinematicLinear = new Map();
+    const KinematicAngular = new Map();
+    const Items = window.Explorer?.GetItems?.() ?? [];
+    if (Items.length === 0) {
+      return { LinearByDyn, AngularByDyn, KinematicLinear, KinematicAngular, HasAny: false };
+    }
+    const BodyById = new Map();
+    for (const Body of Bodies) {
+      if (Body.Item?.Id) {
+        BodyById.set(Body.Item.Id, Body);
+      }
+    }
+    let HasAny = false;
+    for (const Item of Items) {
+      if (!Item || Item.Enabled === false || !Item.ParentId) {
+        continue;
+      }
+      if (Item.ClassName !== 'LinearBodyVelocity' && Item.ClassName !== 'AngularBodyVelocity') {
+        continue;
+      }
+      const Force = Array.isArray(Item.Force) && Item.Force.length === 3 &&
+        Item.Force.every(Number.isFinite)
+        ? Item.Force
+        : null;
+      if (!Force || (Force[0] === 0 && Force[1] === 0 && Force[2] === 0)) {
+        continue;
+      }
+      const Body = BodyById.get(Item.ParentId);
+      if (!Body) {
+        continue;
+      }
+      HasAny = true;
+      const Dyn = Body.Cluster || Body;
+      if (Dyn.Anchored) {
+        const TargetMap = Item.ClassName === 'LinearBodyVelocity' ? KinematicLinear : KinematicAngular;
+        const Prev = TargetMap.get(Body) || [0, 0, 0];
+        TargetMap.set(Body, [Prev[0] + Force[0], Prev[1] + Force[1], Prev[2] + Force[2]]);
+      } else {
+        Dyn.Sleeping = false;
+        Dyn.SleepTimer = 0;
+        const TargetMap = Item.ClassName === 'LinearBodyVelocity' ? LinearByDyn : AngularByDyn;
+        const Prev = TargetMap.get(Dyn) || [0, 0, 0];
+        TargetMap.set(Dyn, [Prev[0] + Force[0], Prev[1] + Force[1], Prev[2] + Force[2]]);
+      }
+    }
+    return { LinearByDyn, AngularByDyn, KinematicLinear, KinematicAngular, HasAny };
+  }
+
+  function ApplyDeltaToMatrix(DeltaMat, Mat) {
+    return Orthonormalize(MulMat3(DeltaMat, Mat));
+  }
+
   function StepPhysics(DeltaSeconds) {
     const Bodies = [...BodiesByItem.values()];
     if (window.PlayerCharacterController?.IsActive?.()) {
@@ -630,13 +699,22 @@
       return;
     }
 
+    const BodyVelocities = CollectBodyVelocities(Bodies);
     const HasActiveMotor = Boolean(window.HingeJoint?.WakeActiveMotors?.());
-    const HasAwake = HasActiveMotor || Bodies.some((Body) => {
+    const HasAwake = HasActiveMotor || BodyVelocities.HasAny || Bodies.some((Body) => {
       const Dyn = Body.Cluster || Body;
       return !Dyn.Anchored && !Dyn.Sleeping;
     });
     if (!HasAwake) {
       return;
+    }
+
+    const StartSnapshots = new Map();
+    for (const Body of Bodies) {
+      StartSnapshots.set(Body, {
+        Position: [Body.Position[0], Body.Position[1], Body.Position[2]],
+        Matrix: [...Body.Matrix]
+      });
     }
 
     let MaxSpeed = 0;
@@ -653,6 +731,12 @@
         }
       }
     }
+    for (const Force of BodyVelocities.LinearByDyn.values()) {
+      MaxSpeed = Math.max(MaxSpeed, Math.hypot(Force[0], Force[1], Force[2]));
+    }
+    for (const Force of BodyVelocities.KinematicLinear.values()) {
+      MaxSpeed = Math.max(MaxSpeed, Math.hypot(Force[0], Force[1], Force[2]));
+    }
     const SafeHalf = Math.max(0.2, Number.isFinite(MinHalf) ? MinHalf : 0.5);
     const MaxSubsteps = MaxSpeed > 80 ? 24 : 16;
     const FrameSubsteps = Math.max(
@@ -666,6 +750,21 @@
     PendingExplorerRender = false;
 
     for (let StepIndex = 0; StepIndex < FrameSubsteps; StepIndex += 1) {
+      for (const [Body, Force] of BodyVelocities.KinematicLinear) {
+        Body.Position[0] += Force[0] * SubDt;
+        Body.Position[1] += Force[1] * SubDt;
+        Body.Position[2] += Force[2] * SubDt;
+        Body.Velocity[0] = Force[0];
+        Body.Velocity[1] = Force[1];
+        Body.Velocity[2] = Force[2];
+      }
+      for (const [Body, Force] of BodyVelocities.KinematicAngular) {
+        Body.Matrix = IntegrateRotation(Body.Matrix, Force, SubDt);
+        Body.AngularVelocity[0] = Force[0];
+        Body.AngularVelocity[1] = Force[1];
+        Body.AngularVelocity[2] = Force[2];
+      }
+
       for (const Body of Bodies) {
         if (Body.Cluster || Body.Anchored || Body.Sleeping) {
           continue;
@@ -674,13 +773,27 @@
         Body.PreGravityVelocity[1] = Body.Velocity[1];
         Body.PreGravityVelocity[2] = Body.Velocity[2];
 
-        Body.Velocity[1] -= Acceleration * SubDt;
+        const LinForce = BodyVelocities.LinearByDyn.get(Body);
+        const AngForce = BodyVelocities.AngularByDyn.get(Body);
+        if (!LinForce || LinForce[1] === 0) {
+          Body.Velocity[1] -= Acceleration * SubDt;
+        }
         Body.Velocity[0] *= LinDamp;
         Body.Velocity[1] *= LinDamp;
         Body.Velocity[2] *= LinDamp;
         Body.AngularVelocity[0] *= AngDamp;
         Body.AngularVelocity[1] *= AngDamp;
         Body.AngularVelocity[2] *= AngDamp;
+        if (LinForce) {
+          if (LinForce[0] !== 0) Body.Velocity[0] = LinForce[0];
+          if (LinForce[1] !== 0) Body.Velocity[1] = LinForce[1];
+          if (LinForce[2] !== 0) Body.Velocity[2] = LinForce[2];
+        }
+        if (AngForce) {
+          Body.AngularVelocity[0] = AngForce[0];
+          Body.AngularVelocity[1] = AngForce[1];
+          Body.AngularVelocity[2] = AngForce[2];
+        }
       }
 
       for (const Cluster of Clusters) {
@@ -691,13 +804,27 @@
         Cluster.PreGravityVelocity[1] = Cluster.Velocity[1];
         Cluster.PreGravityVelocity[2] = Cluster.Velocity[2];
 
-        Cluster.Velocity[1] -= Acceleration * SubDt;
+        const LinForce = BodyVelocities.LinearByDyn.get(Cluster);
+        const AngForce = BodyVelocities.AngularByDyn.get(Cluster);
+        if (!LinForce || LinForce[1] === 0) {
+          Cluster.Velocity[1] -= Acceleration * SubDt;
+        }
         Cluster.Velocity[0] *= LinDamp;
         Cluster.Velocity[1] *= LinDamp;
         Cluster.Velocity[2] *= LinDamp;
         Cluster.AngularVelocity[0] *= AngDamp;
         Cluster.AngularVelocity[1] *= AngDamp;
         Cluster.AngularVelocity[2] *= AngDamp;
+        if (LinForce) {
+          if (LinForce[0] !== 0) Cluster.Velocity[0] = LinForce[0];
+          if (LinForce[1] !== 0) Cluster.Velocity[1] = LinForce[1];
+          if (LinForce[2] !== 0) Cluster.Velocity[2] = LinForce[2];
+        }
+        if (AngForce) {
+          Cluster.AngularVelocity[0] = AngForce[0];
+          Cluster.AngularVelocity[1] = AngForce[1];
+          Cluster.AngularVelocity[2] = AngForce[2];
+        }
       }
 
       window.HingeJoint?.ApplyMotorTorques?.(SubDt);
@@ -740,6 +867,32 @@
       }
     }
 
+    // Build rigid-body motion deltas for riders (both unanchored props and the player).
+    const CarrierDeltas = new Map();
+    for (const Body of Bodies) {
+      const Start = StartSnapshots.get(Body);
+      if (!Start) {
+        continue;
+      }
+      const Dx = Body.Position[0] - Start.Position[0];
+      const Dy = Body.Position[1] - Start.Position[1];
+      const Dz = Body.Position[2] - Start.Position[2];
+      const RotChanged = MatrixDiffers(Body.Matrix, Start.Matrix);
+      const PosChanged = Math.abs(Dx) > 1e-5 || Math.abs(Dy) > 1e-5 || Math.abs(Dz) > 1e-5;
+      if (!PosChanged && !RotChanged) {
+        continue;
+      }
+      const DeltaMatrix = RotChanged ? ComputeDeltaMatrix(Body.Matrix, Start.Matrix) : IdentityMatrix;
+      CarrierDeltas.set(Body, {
+        StartPosition: Start.Position,
+        EndPosition: [Body.Position[0], Body.Position[1], Body.Position[2]],
+        DeltaPos: [Dx, Dy, Dz],
+        DeltaMatrix,
+        RotChanged,
+        IsKinematic: Boolean(BodyVelocities.KinematicLinear.has(Body) || BodyVelocities.KinematicAngular.has(Body))
+      });
+    }
+
     if (PendingExplorerRender) {
       PendingExplorerRender = false;
       UpdatingScene = true;
@@ -747,6 +900,52 @@
         window.Explorer?.RenderRows?.();
       } finally {
         UpdatingScene = false;
+      }
+    }
+
+    // Carry unanchored parts resting on kinematic moving carriers and wake riders on any moving carrier.
+    if (Array.isArray(LastContacts) && CarrierDeltas.size > 0) {
+      const CarriedDynamics = new Set();
+      for (const Manifold of LastContacts) {
+        const A = Manifold.BodyA;
+        const B = Manifold.BodyB;
+        const Ny = Manifold.Normal[1];
+        if (Math.abs(Ny) < 0.5) {
+          continue;
+        }
+        const Carrier = Ny > 0 ? A : B;
+        const Rider = Ny > 0 ? B : A;
+        const CarrierDelta = CarrierDeltas.get(Carrier);
+        if (!CarrierDelta) {
+          continue;
+        }
+        const RiderDyn = Rider.Cluster || Rider;
+        if (RiderDyn.Anchored) {
+          continue;
+        }
+        RiderDyn.Sleeping = false;
+        RiderDyn.SleepTimer = 0;
+        if (CarrierDelta.IsKinematic && !CarriedDynamics.has(RiderDyn)) {
+          CarriedDynamics.add(RiderDyn);
+          const Rel = [
+            RiderDyn.Position[0] - CarrierDelta.StartPosition[0],
+            RiderDyn.Position[1] - CarrierDelta.StartPosition[1],
+            RiderDyn.Position[2] - CarrierDelta.StartPosition[2]
+          ];
+          const RotRel = CarrierDelta.RotChanged ? MulMat3Vec(CarrierDelta.DeltaMatrix, Rel) : Rel;
+          RiderDyn.Position[0] = CarrierDelta.EndPosition[0] + RotRel[0];
+          RiderDyn.Position[1] = CarrierDelta.EndPosition[1] + RotRel[1];
+          RiderDyn.Position[2] = CarrierDelta.EndPosition[2] + RotRel[2];
+          if (CarrierDelta.RotChanged) {
+            RiderDyn.Matrix = ApplyDeltaToMatrix(CarrierDelta.DeltaMatrix, RiderDyn.Matrix);
+            if (!RiderDyn.Members) {
+              RiderDyn.InvInertiaWorld = ComputeInvInertiaWorld(RiderDyn.Matrix, RiderDyn.InvInertiaLocal);
+            }
+          }
+          if (RiderDyn.Members) {
+            SyncClusterMembers(RiderDyn);
+          }
+        }
       }
     }
 
@@ -772,6 +971,14 @@
       }
     }
     ApplyIslandSleep(Dynamics, LastContacts);
+    for (const Dyn of BodyVelocities.LinearByDyn.keys()) {
+      Dyn.Sleeping = false;
+      Dyn.SleepTimer = 0;
+    }
+    for (const Dyn of BodyVelocities.AngularByDyn.keys()) {
+      Dyn.Sleeping = false;
+      Dyn.SleepTimer = 0;
+    }
     window.HingeJoint?.WakeActiveMotors?.();
     for (const Cluster of Clusters) {
       if (!Cluster.Anchored) {
@@ -782,7 +989,8 @@
     const Updates = [];
     for (const Body of Bodies) {
       const Dyn = Body.Cluster || Body;
-      if (Dyn.Anchored) {
+      const IsKinematic = BodyVelocities.KinematicLinear.has(Body) || BodyVelocities.KinematicAngular.has(Body);
+      if (Dyn.Anchored && !IsKinematic) {
         continue;
       }
       const NextPos = Body.Position.map(RoundValue);
@@ -813,6 +1021,15 @@
       UpdatingScene = true;
       try {
         window.Explorer.UpdateItemTransforms(Updates, true);
+      } finally {
+        UpdatingScene = false;
+      }
+    }
+
+    if (CarrierDeltas.size > 0 && window.PlayerCharacterController?.ApplyCarrierDeltas) {
+      UpdatingScene = true;
+      try {
+        window.PlayerCharacterController.ApplyCarrierDeltas(CarrierDeltas);
       } finally {
         UpdatingScene = false;
       }

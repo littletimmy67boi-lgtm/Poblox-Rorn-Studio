@@ -1,5 +1,54 @@
 .AddPartsList {
-  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+}
+
+.AddPartsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.AddPartsSectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 22px;
+  padding: 2px 6px;
+  box-sizing: border-box;
+  border: 1px solid #929292;
+  background: #dcdcdc;
+  color: rgb(65, 65, 65);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.AddPartsSectionHeader:hover {
+  background: #d0d0d0;
+}
+
+.AddPartsSectionArrow {
+  display: inline-block;
+  width: 10px;
+  font-size: 11px;
+  text-align: center;
+}
+
+.AddPartsSectionBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 4px;
+}
+
+.AddPartsSectionBody[hidden] {
+  display: none;
 }
 
 .AddPartsItem {

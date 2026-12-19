@@ -115,7 +115,7 @@ function BuildLibraryMetadata(Entry, Scene, Override = null) {
     if (!Item || typeof Item !== 'object') {
       continue;
     }
-    if (Item.ClassName === 'BasePart') PartCount += 1;
+    if (Item.ClassName === 'BasePart' || Item.ClassName === 'SpawnLocation' || Item.ClassName === 'Seat') PartCount += 1;
     else if (Item.ClassName === 'Model') ModelCount += 1;
     else if (Item.ClassName === 'Glue') GlueCount += 1;
     else if (Item.ClassName === 'Snap') SnapCount += 1;

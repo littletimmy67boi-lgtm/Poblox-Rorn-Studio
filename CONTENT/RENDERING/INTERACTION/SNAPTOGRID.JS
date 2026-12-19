@@ -30,7 +30,7 @@
     let BestDistance = Threshold;
 
     for (const Part of OtherParts) {
-      if (!Part || Part.ClassName !== 'BasePart' ||
+      if (!Part || (Part.ClassName !== 'BasePart' && Part.ClassName !== 'SpawnLocation' && Part.ClassName !== 'Seat') ||
         !Array.isArray(Part.Position) || !Array.isArray(Part.Size)) {
         continue;
       }

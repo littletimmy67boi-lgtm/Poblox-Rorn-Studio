@@ -4,6 +4,7 @@
   let Canvas;
   let ActivePointer;
   let PreviousPointer;
+  let RightClickCandidate = null;
   let PointerInsideCanvas = false;
   let CurrentCanvasPointer = null;
   let LastAnchorPointer = null;
@@ -174,11 +175,22 @@
     Event.preventDefault();
     ActivePointer = Event.pointerId;
     PreviousPointer = [Event.clientX, Event.clientY];
+    RightClickCandidate = {
+      PointerId: Event.pointerId,
+      StartX: Event.clientX,
+      StartY: Event.clientY,
+      Moved: false
+    };
     Canvas.setPointerCapture(Event.pointerId);
   }
 
   function HandlePointerMove(Event) {
     RecordCanvasPointer(Event, false);
+    if (RightClickCandidate && Event.pointerId === RightClickCandidate.PointerId &&
+      !RightClickCandidate.Moved &&
+      Math.hypot(Event.clientX - RightClickCandidate.StartX, Event.clientY - RightClickCandidate.StartY) > 4) {
+      RightClickCandidate.Moved = true;
+    }
     if (ActivePointer === undefined || Event.pointerId !== ActivePointer) {
       return;
     }
@@ -195,9 +207,39 @@
   }
 
   function EndPointer(Event) {
+    const ClickState = RightClickCandidate && Event.pointerId === RightClickCandidate.PointerId
+      ? RightClickCandidate
+      : null;
+    if (ClickState) {
+      RightClickCandidate = null;
+    }
     if (Event.pointerId === ActivePointer) {
       ActivePointer = undefined;
       PreviousPointer = undefined;
+    }
+
+    if (Event.type === 'pointerup' && ClickState && !ClickState.Moved &&
+      window.Explorer?.IsPlaceOpen?.() &&
+      !window.HandleGiz?.IsDragging?.() &&
+      !window.Drag?.IsDragging?.() &&
+      !window.Select?.IsPickingTarget?.() &&
+      !window.SurfaceTool?.IsActive?.()) {
+      const Hit = window.Render?.Pick?.(Event.clientX, Event.clientY) || null;
+      let TargetItem = Hit;
+      if (Hit) {
+        const TopModel = Event.altKey ? null : window.Explorer?.GetTopmostModel?.(Hit);
+        const Resolved = TopModel || Hit;
+        TargetItem = Resolved;
+        if (!window.Select.GetSelected().includes(Resolved)) {
+          window.Select.Set([Resolved]);
+        }
+      } else {
+        window.Select?.Clear?.();
+      }
+      window.ContextMenu?.OpenViewport?.(Event.clientX, Event.clientY, {
+        Pointer: { X: Event.clientX, Y: Event.clientY },
+        TargetItem
+      });
     }
   }
 
@@ -212,6 +254,13 @@
       }
 
       const ShortcutKey = Event.key.toLowerCase();
+      if (ShortcutKey === 'x') {
+        Event.preventDefault();
+        window.Explorer?.CutSelected?.().catch((Err) => {
+          console.error('Unable to cut selected scene items.', Err);
+        });
+        return;
+      }
       if (ShortcutKey === 'c') {
         if (window.Explorer?.CopySelected?.()) {
           Event.preventDefault();
@@ -270,6 +319,13 @@
         window.PlayerCharacterController?.IsActive?.() &&
         !window.HingeJoint?.UsesControllerKey?.('y')) {
         if (window.Render?.ResetCharacterCameraZoom?.()) {
+          Event.preventDefault();
+        }
+        return;
+      }
+      if (Event.key === 'F2' && !Event.shiftKey) {
+        const Selected = window.Select?.GetSelected?.() ?? [];
+        if (Selected.length === 1 && window.Explorer?.StartRename?.(Selected[0])) {
           Event.preventDefault();
         }
         return;
@@ -379,6 +435,7 @@
       PointerInsideCanvas = false;
       CurrentCanvasPointer = null;
       LastAnchorPointer = null;
+      RightClickCandidate = null;
       ClearKeys();
       SetDragHintsVisible(false);
     });
